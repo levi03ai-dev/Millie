@@ -84,7 +84,7 @@ jobs:
         chmod +x gradlew
         ./gradlew assembleUniversalGmsRelease
 
-    - name: Build Debug APK (fork PR fallback without signing)
+    - name: Build Minified Release APK (debug-signed fallback)
       if: ${{ env.KEYSTORE_BASE64 == '' }}
       env:
         KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -99,10 +99,10 @@ jobs:
           -keyalg RSA \
           -validity 10000
         chmod +x gradlew
-        ./gradlew assembleUniversalFossDebug
+        ./gradlew assembleUniversalFossRelease
 
     - name: Upload Universal APK
       uses: actions/upload-artifact@v7
       with:
-        name: Millie-Universal-APK
+        name: Millie-Universal-Release-APK
         path: app/build/outputs/apk/**/*.apk

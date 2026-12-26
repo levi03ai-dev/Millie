@@ -136,25 +136,46 @@ constructor(
       seed ->
       local.map { it.toCarouselSong() }.shuffled(Random(seed)) to account.shuffled(Random(seed))
     }
+  private data class HomeFilterSnapshot(
+    val disliked: Set<String>,
+    val blockedArtists: Set<String>,
+    val hideExplicit: Boolean,
+    val hideVideoSongs: Boolean,
+  )
+
+  private val carouselFilterPrefs =
+    context.dataStore.data
+      .map { preferences ->
+        HomeFilterSnapshot(
+          disliked =
+            preferences[DislikedSongsKey].orEmpty().map { it.substringBefore("||") }.toSet(),
+          blockedArtists = preferences[BlockedArtistsKey].orEmpty(),
+          hideExplicit = preferences[HideExplicitKey] ?: false,
+          hideVideoSongs = preferences[HideVideoSongsKey] ?: false,
+        )
+      }
+      .distinctUntilChanged()
+
   private val carouselFilters =
-    combine(context.dataStore.data, database.hiddenFromQuickPicksSongIds()) { preferences, hidden ->
-      preferences to hidden.toSet()
+    combine(carouselFilterPrefs, database.hiddenFromQuickPicksSongIds()) { snapshot, hidden ->
+      snapshot to hidden.toSet()
     }
+      .distinctUntilChanged()
+
   val quickPicks: StateFlow<List<Song>?> =
     combine(quickPicksSource, carouselFilters) { songs, filters ->
-        val (preferences, hidden) = filters
-        val disliked =
-          preferences[DislikedSongsKey].orEmpty().map { it.substringBefore("||") }.toSet()
+        val (snapshot, hidden) = filters
         songs?.let {
           filterQuickPickSongs(
             it,
-            hidden + disliked,
-            preferences[BlockedArtistsKey].orEmpty(),
-            preferences[HideExplicitKey] ?: false,
-            preferences[HideVideoSongsKey] ?: false,
+            hidden + snapshot.disliked,
+            snapshot.blockedArtists,
+            snapshot.hideExplicit,
+            snapshot.hideVideoSongs,
           )
         }
       }
+      .flowOn(Dispatchers.Default)
       .stateIn(viewModelScope, SharingStarted.Eagerly, null)
   private val carouselRecommendations =
     combine(carouselRadioSongs, similarRecommendations, dailyDiscover, homePage) {
@@ -176,18 +197,16 @@ constructor(
         carouselRecommendations,
         carouselFilters,
       ) { recent, library, recommendations, filters ->
-        val (preferences, hidden) = filters
-        val disliked =
-          preferences[DislikedSongsKey].orEmpty().map { it.substringBefore("||") }.toSet()
+        val (snapshot, hidden) = filters
         selectHeroCarouselSongs(
           recentlyPlayed = recent.map { it.toCarouselSong() },
           library = library.first,
           account = library.second,
-          excludedSongIds = hidden + disliked,
-          blockedArtists = preferences[BlockedArtistsKey] ?: emptySet(),
+          excludedSongIds = hidden + snapshot.disliked,
+          blockedArtists = snapshot.blockedArtists,
           recommendations = recommendations,
-          hideExplicit = preferences[HideExplicitKey] ?: false,
-          hideVideoSongs = preferences[HideVideoSongsKey] ?: false,
+          hideExplicit = snapshot.hideExplicit,
+          hideVideoSongs = snapshot.hideVideoSongs,
         )
       }
       .flowOn(Dispatchers.IO)
@@ -349,11 +368,13 @@ constructor(
    * above its title. It is left out of Home: it mostly held podcast episodes, which Home keeps
    * apart, so it showed one or two songs.
    */
-  private fun isListenAgain(section: com.music.innertube.pages.HomePage.Section): Boolean {
+  private fun isListenAgain(
+    section: com.music.innertube.pages.HomePage.Section,
+    cachedAccountName: String,
+  ): Boolean {
     val label = section.label?.trim().orEmpty()
     if (label.isEmpty()) return false
-    val name = context.dataStore.get(echo.music.iad1tya.constants.AccountNameKey, "").trim()
-    return name.isNotEmpty() && label.equals(name, ignoreCase = true)
+    return cachedAccountName.isNotEmpty() && label.equals(cachedAccountName, ignoreCase = true)
   }
 
   val accountImageUrl = MutableStateFlow<String?>(null)
@@ -421,40 +442,15 @@ constructor(
     val preferences = context.dataStore.data.first()
     val hideVideoSongs = preferences[HideVideoSongsKey] ?: false
     val hidden = database.hiddenFromQuickPicksSongIds().first().toSet()
+    val blockedArtists = preferences[BlockedArtistsKey].orEmpty()
+    val hideExplicit = preferences[HideExplicitKey] ?: false
     fun List<Song>.eligible() =
-      filterQuickPickSongs(
-        this,
-        hidden,
-        preferences[BlockedArtistsKey].orEmpty(),
-        preferences[HideExplicitKey] ?: false,
-        hideVideoSongs,
-      )
+      filterQuickPickSongs(this, hidden, blockedArtists, hideExplicit, hideVideoSongs)
     when (quickPicksEnum.first()) {
       QuickPicks.QUICK_PICKS -> {
         val relatedSongs = database.quickPicks().first().eligible()
         val forgotten = database.forgottenFavorites().first().eligible().take(8)
-
-        val recentSong = database.events().first().firstOrNull()?.song
-        val ytSimilarSongs = mutableListOf<Song>()
-
-        if (recentSong != null) {
-          val endpoint =
-            YouTube.next(WatchEndpoint(videoId = recentSong.id)).getOrNull()?.relatedEndpoint
-          if (endpoint != null) {
-            YouTube.related(endpoint).onSuccess { page ->
-              page.songs.take(10).forEach { ytSong ->
-                database.song(ytSong.id).first()?.let { localSong ->
-                  if (!hideVideoSongs || !localSong.song.isVideo) {
-                    ytSimilarSongs.add(localSong)
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        val combined = (relatedSongs + forgotten + ytSimilarSongs).eligible().shuffled().take(20)
-
+        val combined = (relatedSongs + forgotten).eligible().shuffled().take(20)
         quickPicksSource.value =
           combined
             .ifEmpty { relatedSongs.shuffled().take(20) }
@@ -474,6 +470,45 @@ constructor(
               database.songs(SongSortType.CREATE_DATE, true).first().eligible().shuffled().take(20)
             }
         }
+      }
+    }
+  }
+
+  private suspend fun enrichQuickPicksFromYouTube() {
+    if (quickPicksEnum.first() != QuickPicks.QUICK_PICKS) return
+    val preferences = context.dataStore.data.first()
+    val hideVideoSongs = preferences[HideVideoSongsKey] ?: false
+    val hidden = database.hiddenFromQuickPicksSongIds().first().toSet()
+    val blockedArtists = preferences[BlockedArtistsKey].orEmpty()
+    val hideExplicit = preferences[HideExplicitKey] ?: false
+    val recentSong = database.events().first().firstOrNull()?.song ?: return
+    val endpoint =
+      withTimeoutOrNull(10000) {
+        YouTube.next(WatchEndpoint(videoId = recentSong.id)).getOrNull()?.relatedEndpoint
+      } ?: return
+    val page = withTimeoutOrNull(10000) { YouTube.related(endpoint).getOrNull() } ?: return
+    val ytSimilarSongs = mutableListOf<Song>()
+    page.songs.take(10).forEach { ytSong ->
+      database.song(ytSong.id).first()?.let { localSong ->
+        if (!hideVideoSongs || !localSong.song.isVideo) {
+          ytSimilarSongs.add(localSong)
+        }
+      }
+    }
+    if (ytSimilarSongs.isNotEmpty()) {
+      val existing = quickPicksSource.value.orEmpty()
+      val merged =
+        filterQuickPickSongs(
+            (existing + ytSimilarSongs).distinctBy { it.id },
+            hidden,
+            blockedArtists,
+            hideExplicit,
+            hideVideoSongs,
+          )
+          .shuffled()
+          .take(20)
+      if (merged.isNotEmpty()) {
+        quickPicksSource.value = merged
       }
     }
   }
@@ -561,37 +596,44 @@ constructor(
   }
 
   private suspend fun loadLocalDataPhase() {
-    val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-
-    getQuickPicks()
-
-    forgottenFavorites.value =
-      database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).shuffled().take(20)
-
+    val hideVideoSongs = context.dataStore.data.first()[HideVideoSongsKey] ?: false
     val fromTimeStamp = System.currentTimeMillis() - 86400000L * 7 * 2
-    val keepListeningSongs =
-      database
-        .mostPlayedSongs(fromTimeStamp, limit = 15, offset = 5)
-        .first()
-        .filterVideoSongs(hideVideoSongs)
-        .shuffled()
-        .take(10)
-    val keepListeningAlbums =
-      database
-        .mostPlayedAlbums(fromTimeStamp, limit = 8, offset = 2)
-        .first()
-        .filter { it.album.thumbnailUrl != null }
-        .shuffled()
-        .take(5)
-    val keepListeningArtists =
-      database
-        .mostPlayedArtists(fromTimeStamp)
-        .first()
-        .filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }
-        .shuffled()
-        .take(5)
-    keepListening.value =
-      (keepListeningSongs + keepListeningAlbums + keepListeningArtists).shuffled()
+
+    coroutineScope {
+      launch(Dispatchers.IO) { getQuickPicks() }
+      launch(Dispatchers.IO) {
+        forgottenFavorites.value =
+          database.forgottenFavorites().first().filterVideoSongs(hideVideoSongs).shuffled().take(20)
+      }
+      launch(Dispatchers.IO) {
+        val songsDeferred = async {
+          database
+            .mostPlayedSongs(fromTimeStamp, limit = 15, offset = 5)
+            .first()
+            .filterVideoSongs(hideVideoSongs)
+            .shuffled()
+            .take(10)
+        }
+        val albumsDeferred = async {
+          database
+            .mostPlayedAlbums(fromTimeStamp, limit = 8, offset = 2)
+            .first()
+            .filter { it.album.thumbnailUrl != null }
+            .shuffled()
+            .take(5)
+        }
+        val artistsDeferred = async {
+          database
+            .mostPlayedArtists(fromTimeStamp)
+            .first()
+            .filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }
+            .shuffled()
+            .take(5)
+        }
+        keepListening.value =
+          (songsDeferred.await() + albumsDeferred.await() + artistsDeferred.await()).shuffled()
+      }
+    }
 
     allLocalItems.value =
       (quickPicks.value.orEmpty() +
@@ -724,132 +766,157 @@ constructor(
     }
   }
 
-  private suspend fun loadNetworkDataPhase() {
-    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-    val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-    val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
+  private suspend fun loadPrimaryHomePage() {
+    val prefs = context.dataStore.data.first()
+    val hideExplicit = prefs[HideExplicitKey] ?: false
+    val hideVideoSongs = prefs[HideVideoSongsKey] ?: false
+    val hideYoutubeShorts = prefs[HideYoutubeShortsKey] ?: false
+    val cachedAccountName = (prefs[echo.music.iad1tya.constants.AccountNameKey] ?: "").trim()
 
-    coroutineScope {
-      // Optional sections only cost network calls while they are turned on.
-      if (context.dataStore.get(ShowHomeHeroCarouselKey, true)) {
-        launch(Dispatchers.IO) { loadCarouselRadioSongs() }
+    YouTube.home()
+      .onSuccess { page ->
+        homePage.value =
+          page.copy(
+            sections =
+              page.sections
+                .filterNot { it.isStationListenTogether || isListenAgain(it, cachedAccountName) }
+                .mapNotNull { section ->
+                  // Podcasts have their own chip; keep the music Home free of them.
+                  val filteredItems =
+                    section.items
+                      .filterPodcasts()
+                      .filterExplicit(hideExplicit)
+                      .filterVideoSongs(hideVideoSongs)
+                      .filterYoutubeShorts(hideYoutubeShorts)
+                  if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
+                },
+          )
       }
-      launch(Dispatchers.IO) { getDailyDiscover() }
-      if (context.dataStore.get(ShowHomeCommunityKey, false)) {
-        launch(Dispatchers.IO) { getCommunityPlaylists() }
+      .onFailure { reportException(it) }
+  }
+
+  private fun launchSecondaryNetworkEnrichment() {
+    viewModelScope.launch(Dispatchers.IO) {
+      val prefs = context.dataStore.data.first()
+      val hideExplicit = prefs[HideExplicitKey] ?: false
+      val showHero = prefs[ShowHomeHeroCarouselKey] ?: true
+      val showCommunity = prefs[ShowHomeCommunityKey] ?: false
+
+      coroutineScope {
+        launch(Dispatchers.IO) { enrichQuickPicksFromYouTube() }
+        launch(Dispatchers.IO) {
+          YouTube.explore()
+            .onSuccess { page ->
+              explorePage.value =
+                page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit))
+            }
+            .onFailure { reportException(it) }
+        }
+        launch(Dispatchers.IO) { getDailyDiscover() }
+        launch(Dispatchers.IO) { loadSimilarRecommendations() }
+        if (showHero) {
+          launch(Dispatchers.IO) { loadCarouselRadioSongs() }
+        }
+        if (showCommunity) {
+          launch(Dispatchers.IO) { getCommunityPlaylists() }
+        }
+        if (YouTube.cookie != null && accountPlaylistLoadedForCookie != YouTube.cookie) {
+          launch(Dispatchers.IO) { loadAccountPlaylists() }
+        }
       }
-      launch(Dispatchers.IO) { loadSimilarRecommendations() }
-      launch(Dispatchers.IO) {
-        YouTube.home()
-          .onSuccess { page ->
-            homePage.value =
-              page.copy(
-                sections =
-                  page.sections
-                    .filterNot { it.isStationListenTogether || isListenAgain(it) }
-                    .mapNotNull { section ->
-                      // Podcasts have their own chip; keep the music Home free of them.
-                      val filteredItems =
-                        section.items
-                          .filterPodcasts()
-                          .filterExplicit(hideExplicit)
-                          .filterVideoSongs(hideVideoSongs)
-                          .filterYoutubeShorts(hideYoutubeShorts)
-                      if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
-                    },
-              )
-          }
-          .onFailure { reportException(it) }
-      }
-      launch(Dispatchers.IO) {
-        YouTube.explore()
-          .onSuccess { page ->
-            explorePage.value =
-              page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit))
-          }
-          .onFailure { reportException(it) }
-      }
-      if (YouTube.cookie != null) {
-        launch(Dispatchers.IO) { loadAccountPlaylists() }
-      }
+
+      allYtItems.value =
+        similarRecommendations.value?.flatMap { it.items }.orEmpty() +
+          homePage.value?.sections?.flatMap { it.items }.orEmpty()
     }
-
-    allYtItems.value =
-      similarRecommendations.value?.flatMap { it.items }.orEmpty() +
-        homePage.value?.sections?.flatMap { it.items }.orEmpty()
   }
 
   private suspend fun load() {
     isLoading.value = true
+    try {
+      // Run instant local DB reads and primary YouTube.home() concurrently so the skeleton clears
+      // as soon as the core feed arrives instead of waiting behind 20+ secondary requests.
+      coroutineScope {
+        launch(Dispatchers.IO) { loadLocalDataPhase() }
+        launch(Dispatchers.IO) { loadPrimaryHomePage() }
+      }
+    } finally {
+      isLoading.value = false
+    }
 
-    loadLocalDataPhase()
-
-    loadNetworkDataPhase()
-
-    isLoading.value = false
+    // Stream secondary shelves in the background without blocking UI or pull-to-refresh.
+    launchSecondaryNetworkEnrichment()
   }
 
   private val _isLoadingMore = MutableStateFlow(false)
+  val isLoadingMore: StateFlow<Boolean> = _isLoadingMore
 
   fun loadMoreYouTubeItems(continuation: String?) {
     if (continuation == null || _isLoadingMore.value) return
-    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-    val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-    val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
 
     viewModelScope.launch(Dispatchers.IO) {
+      if (_isLoadingMore.value) return@launch
       _isLoadingMore.value = true
-      var currentContinuation = continuation
-      var hasNewItems = false
+      try {
+        val prefs = context.dataStore.data.first()
+        val hideExplicit = prefs[HideExplicitKey] ?: false
+        val hideVideoSongs = prefs[HideVideoSongsKey] ?: false
+        val hideYoutubeShorts = prefs[HideYoutubeShortsKey] ?: false
+        val cachedAccountName = (prefs[echo.music.iad1tya.constants.AccountNameKey] ?: "").trim()
 
-      while (currentContinuation != null && !hasNewItems) {
-        val nextSections = YouTube.home(currentContinuation).getOrNull() ?: break
-        currentContinuation = nextSections.continuation
+        var currentContinuation: String? = continuation
+        var hasNewItems = false
 
-        val isMainHome = selectedChip.value == null
-        val isPodcastChip =
-          selectedChip.value?.title?.contains("podcast", ignoreCase = true) == true
-        val newSections =
-          (if (isMainHome) nextSections.sections
-            else
-              PodcastProgress.withoutContinueShelf(
-                nextSections.sections,
-                context.getString(R.string.continue_listening),
-              ))
-            .filterNot { it.isStationListenTogether || isListenAgain(it) }
-            .mapNotNull { section ->
-              val filteredItems =
-                section.items
-                  .let { items ->
-                    if (isMainHome) {
-                      items.filterPodcasts()
-                    } else if (isPodcastChip) {
-                      items.filter {
-                        (it is SongItem && it.isPodcastEpisode) ||
-                          (it is PlaylistItem && it.isPodcast)
+        while (currentContinuation != null && !hasNewItems) {
+          val nextSections = YouTube.home(currentContinuation).getOrNull() ?: break
+          currentContinuation = nextSections.continuation
+
+          val isMainHome = selectedChip.value == null
+          val isPodcastChip =
+            selectedChip.value?.title?.contains("podcast", ignoreCase = true) == true
+          val newSections =
+            (if (isMainHome) nextSections.sections
+              else
+                PodcastProgress.withoutContinueShelf(
+                  nextSections.sections,
+                  context.getString(R.string.continue_listening),
+                ))
+              .filterNot { it.isStationListenTogether || isListenAgain(it, cachedAccountName) }
+              .mapNotNull { section ->
+                val filteredItems =
+                  section.items
+                    .let { items ->
+                      if (isMainHome) {
+                        items.filterPodcasts()
+                      } else if (isPodcastChip) {
+                        items.filter {
+                          (it is SongItem && it.isPodcastEpisode) ||
+                            (it is PlaylistItem && it.isPodcast)
+                        }
+                      } else {
+                        items
                       }
-                    } else {
-                      items
                     }
-                  }
-                  .filterExplicit(hideExplicit)
-                  .filterVideoSongs(hideVideoSongs)
-                  .filterYoutubeShorts(hideYoutubeShorts)
-              if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
-            }
+                    .filterExplicit(hideExplicit)
+                    .filterVideoSongs(hideVideoSongs)
+                    .filterYoutubeShorts(hideYoutubeShorts)
+                if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
+              }
 
-        if (newSections.isNotEmpty()) {
-          hasNewItems = true
+          if (newSections.isNotEmpty()) {
+            hasNewItems = true
+          }
+
+          homePage.value =
+            nextSections.copy(
+              chips = homePage.value?.chips,
+              continuation = currentContinuation,
+              sections = homePage.value?.sections.orEmpty() + newSections,
+            )
         }
-
-        homePage.value =
-          nextSections.copy(
-            chips = homePage.value?.chips,
-            continuation = currentContinuation,
-            sections = homePage.value?.sections.orEmpty() + newSections,
-          )
+      } finally {
+        _isLoadingMore.value = false
       }
-      _isLoadingMore.value = false
     }
   }
 
@@ -869,9 +936,11 @@ constructor(
   }
 
   private suspend fun loadChip(chip: HomePage.Chip) {
-    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-    val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-    val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
+    val prefs = context.dataStore.data.first()
+    val hideExplicit = prefs[HideExplicitKey] ?: false
+    val hideVideoSongs = prefs[HideVideoSongsKey] ?: false
+    val hideYoutubeShorts = prefs[HideYoutubeShortsKey] ?: false
+    val cachedAccountName = (prefs[echo.music.iad1tya.constants.AccountNameKey] ?: "").trim()
     val browseId = chip.endpoint?.browseId ?: "FEmusic_home"
     val nextSections =
       YouTube.home(browseId = browseId, params = chip.endpoint?.params).getOrNull() ?: return
@@ -886,7 +955,7 @@ constructor(
               nextSections.sections,
               context.getString(R.string.continue_listening),
             )
-            .filterNot { it.isStationListenTogether || isListenAgain(it) }
+            .filterNot { it.isStationListenTogether || isListenAgain(it, cachedAccountName) }
             .mapNotNull { section ->
               val filteredItems =
                 section.items
@@ -909,17 +978,22 @@ constructor(
     selectedChip.value = chip
   }
 
+  @Volatile private var accountPlaylistLoadedForCookie: String? = null
+
   private suspend fun loadAccountPlaylists() = accountPlaylistMutex.withLock {
     fetchAccountPlaylists()
   }
 
   private suspend fun fetchAccountPlaylists() {
     val cookie = YouTube.cookie ?: return
-    val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
+    val prefs = context.dataStore.data.first()
+    val hideYoutubeShorts = prefs[HideYoutubeShortsKey] ?: false
+    val showHero = prefs[ShowHomeHeroCarouselKey] ?: true
     YouTube.library("FEmusic_liked_playlists")
       .completed()
       .onSuccess {
         if (YouTube.cookie != cookie) return@onSuccess
+        accountPlaylistLoadedForCookie = cookie
         accountPlaylists.value =
           it.items
             .filterIsInstance<PlaylistItem>()
@@ -931,15 +1005,16 @@ constructor(
     if (YouTube.cookie != cookie) return
     // The songs of the account's playlists only feed the featured carousel: with it off they
     // are not downloaded. Turning it on loads them (see the observer in init).
-    if (!context.dataStore.get(ShowHomeHeroCarouselKey, true)) return
+    if (!showHero) return
     val playlists = accountPlaylists.value.orEmpty()
-    val semaphore = Semaphore(3)
+    // Cap carousel prefetching to the first page of at most 8 playlists so startup doesn't flood
+    // the network with exhaustive .completed() downloads of every playlist in the user's library.
+    val semaphore = Semaphore(2)
     val songs = coroutineScope {
       val library = async {
         val result =
-          withTimeoutOrNull(15000) {
+          withTimeoutOrNull(12000) {
               YouTube.library("FEmusic_liked_videos")
-                .completed()
                 .getOrNull()
                 ?.items
                 .orEmpty()
@@ -953,18 +1028,15 @@ constructor(
         (listOf("LM") + playlists.map { it.id })
           .distinct()
           .filterNot { it == "SE" || (hideYoutubeShorts && it.startsWith("SS")) }
+          .take(8)
           .map { id ->
             async {
               semaphore.withPermit {
-                var firstSongs = emptyList<SongItem>()
-                withTimeoutOrNull(15000) {
-                  val page = YouTube.playlist(id)
-                  firstSongs = page.getOrNull()?.songs.orEmpty()
+                withTimeoutOrNull(10000) {
+                  val firstSongs = YouTube.playlist(id).getOrNull()?.songs.orEmpty()
                   addCarouselAccountSongs(cookie, firstSongs)
-                  val allSongs = page.completed().getOrNull()?.songs ?: firstSongs
-                  addCarouselAccountSongs(cookie, allSongs)
-                  allSongs
-                } ?: firstSongs
+                  firstSongs
+                } ?: emptyList()
               }
             }
           }
@@ -1109,6 +1181,7 @@ constructor(
         }
         .distinctUntilChanged()
         .collectLatest { cookie ->
+          accountPlaylistLoadedForCookie = null
           carouselAccountSongs.value = emptyList()
           accountPlaylists.value = null
           if (!cookie.isNullOrEmpty()) {
@@ -1119,7 +1192,9 @@ constructor(
                 accountImageUrl.value = info.thumbnailUrl
               }
               .onFailure { reportException(it) }
-            loadAccountPlaylists()
+            if (accountPlaylistLoadedForCookie != cookie) {
+              loadAccountPlaylists()
+            }
           } else {
             YouTube.cookie = null
             accountName.value = "Guest"

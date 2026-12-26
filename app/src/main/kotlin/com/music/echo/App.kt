@@ -18,6 +18,7 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
+import coil3.size.Precision
 import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
 import com.music.innertube.models.YouTubeLocale
@@ -41,11 +42,11 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
 import timber.log.Timber
@@ -146,7 +147,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
       }
     }
 
-    applicationScope.launch {
+    applicationScope.launch(Dispatchers.IO) {
       initializeSettings()
 
       launch(Dispatchers.IO) {
@@ -154,9 +155,11 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
       }
       echo.music.iad1tya.utils.InnerTubeXResolver.init(this@App)
       observeSettingsChanges()
-      // The first search of a session opened the connection and loaded its parsers while the user
-      // was already typing.
-      launch(Dispatchers.IO) { YouTube.searchSuggestions("a") }
+      // Defer speculative search warmup so it doesn't compete with initial Home loading.
+      launch(Dispatchers.IO) {
+        delay(3500L)
+        YouTube.searchSuggestions("a")
+      }
     }
   }
 
@@ -368,23 +371,15 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
   @Volatile private var imageLoaderRef: java.lang.ref.WeakReference<ImageLoader>? = null
 
   override fun newImageLoader(context: PlatformContext): ImageLoader {
-    val cacheSize =
-      cachedCoilCacheSize
-        ?: runBlocking {
-          dataStore.data
-            .map {
-              (try {
-                it[MaxImageCacheSizeKey]
-              } catch (e: Exception) {
-                null
-              }) ?: 512
-            }
-            .first()
-        }
+    // Avoid blocking the main thread on DataStore during first image decode.
+    val cacheSize = cachedCoilCacheSize ?: 512
     return ImageLoader.Builder(this)
       .apply {
-        crossfade(true)
+        crossfade(120)
+        precision(Precision.INEXACT)
         allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+        memoryCachePolicy(CachePolicy.ENABLED)
+        networkCachePolicy(CachePolicy.ENABLED)
         components {
           add(YouTubeThumbnailFallbackInterceptor())
           add(LocalAlbumArtFetcher.Factory())
@@ -394,6 +389,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
         if (cacheSize == 0) {
           diskCachePolicy(CachePolicy.DISABLED)
         } else {
+          diskCachePolicy(CachePolicy.ENABLED)
           diskCache(
             DiskCache.Builder()
               .directory(cacheDir.resolve("coil"))

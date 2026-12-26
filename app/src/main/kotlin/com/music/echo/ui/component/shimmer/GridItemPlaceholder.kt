@@ -15,24 +15,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.constants.GridItemSize
-import echo.music.iad1tya.constants.GridItemsSizeKey
 import echo.music.iad1tya.constants.GridThumbnailHeight
-import echo.music.iad1tya.constants.SmallGridThumbnailHeight
 import echo.music.iad1tya.constants.ThumbnailCornerRadius
-import echo.music.iad1tya.utils.rememberEnumPreference
 
 @Composable
 fun GridItemPlaceHolder(
   modifier: Modifier = Modifier,
   thumbnailShape: Shape = RoundedCornerShape(ThumbnailCornerRadius),
   fillMaxWidth: Boolean = false,
+  gridHeight: Dp = GridThumbnailHeight,
 ) {
-  val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
-  val gridHeight =
-    if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight else SmallGridThumbnailHeight
-
   Column(
     modifier =
       if (fillMaxWidth) {

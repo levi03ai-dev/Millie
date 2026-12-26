@@ -147,6 +147,8 @@ import echo.music.iad1tya.ui.component.YouTubeListItem
 import echo.music.iad1tya.ui.component.podcastHome
 import echo.music.iad1tya.ui.component.rememberEpisodesInProgress
 import echo.music.iad1tya.ui.component.shimmer.GridItemPlaceHolder
+import echo.music.iad1tya.ui.component.shimmer.HomeLoadingSkeleton
+import echo.music.iad1tya.ui.component.shimmer.HomePaginationSkeleton
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
 import echo.music.iad1tya.ui.menu.AlbumMenu
@@ -171,6 +173,7 @@ import kotlin.math.min
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private fun NavController.navigateToPlaylistItem(playlist: PlaylistItem) {
@@ -250,13 +253,13 @@ fun CommunityPlaylistCard(
           Column(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.weight(1f)) {
               AsyncImage(
-                model = item.songs.getOrNull(0)?.thumbnail?.resize(544, 544),
+                model = item.songs.getOrNull(0)?.thumbnail?.resize(256, 256),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.weight(1f).fillMaxSize(),
               )
               AsyncImage(
-                model = item.songs.getOrNull(1)?.thumbnail?.resize(544, 544),
+                model = item.songs.getOrNull(1)?.thumbnail?.resize(256, 256),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.weight(1f).fillMaxSize(),
@@ -264,13 +267,13 @@ fun CommunityPlaylistCard(
             }
             Row(modifier = Modifier.weight(1f)) {
               AsyncImage(
-                model = item.songs.getOrNull(2)?.thumbnail?.resize(544, 544),
+                model = item.songs.getOrNull(2)?.thumbnail?.resize(256, 256),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.weight(1f).fillMaxSize(),
               )
               AsyncImage(
-                model = item.songs.getOrNull(3)?.thumbnail?.resize(544, 544),
+                model = item.songs.getOrNull(3)?.thumbnail?.resize(256, 256),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.weight(1f).fillMaxSize(),
@@ -308,7 +311,7 @@ fun CommunityPlaylistCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             AsyncImage(
-              model = song.thumbnail.resize(544, 544),
+              model = song.thumbnail.resize(256, 256),
               contentDescription = null,
               modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
               contentScale = ContentScale.Crop,
@@ -473,6 +476,7 @@ fun HomeScreen(
   val selectedChip by viewModel.selectedChip.collectAsState()
 
   val isLoading: Boolean by viewModel.isLoading.collectAsState()
+  val isLoadingMore: Boolean by viewModel.isLoadingMore.collectAsState()
   val isMoodAndGenresLoading = isLoading && explorePage?.moodAndGenres == null
   val isRefreshing by viewModel.isRefreshing.collectAsState()
   val isRandomizing by viewModel.isRandomizing.collectAsState()
@@ -522,12 +526,17 @@ fun HomeScreen(
     }
   }
 
-  LaunchedEffect(Unit) {
-    snapshotFlow { lazylistState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-      .collect { lastVisibleIndex ->
-        val len = lazylistState.layoutInfo.totalItemsCount
-        if (lastVisibleIndex != null && lastVisibleIndex >= len - 3) {
-          viewModel.loadMoreYouTubeItems(homePage?.continuation)
+  val currentContinuation by rememberUpdatedState(homePage?.continuation)
+  LaunchedEffect(lazylistState) {
+    snapshotFlow {
+      val info = lazylistState.layoutInfo
+      val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@snapshotFlow false
+      info.totalItemsCount > 4 && lastVisible >= info.totalItemsCount - 3
+    }
+      .distinctUntilChanged()
+      .collect { shouldLoadMore ->
+        if (shouldLoadMore) {
+          viewModel.loadMoreYouTubeItems(currentContinuation)
         }
       }
   }
@@ -793,9 +802,12 @@ fun HomeScreen(
       }
     }
 
-  LaunchedEffect(quickPicks) { quickPicksLazyGridState.scrollToItem(0) }
-
-  LaunchedEffect(forgottenFavorites) { forgottenFavoritesLazyGridState.scrollToItem(0) }
+  LaunchedEffect(isRefreshing) {
+    if (isRefreshing) {
+      quickPicksLazyGridState.scrollToItem(0)
+      forgottenFavoritesLazyGridState.scrollToItem(0)
+    }
+  }
 
   PullToRefreshBox(
     state = pullRefreshState,
@@ -847,8 +859,9 @@ fun HomeScreen(
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
       ) {
         // No greeting header: Home opens on its filters, as YouTube Music does, with "Surprise me"
-        // as the first of them.
-        item(key = "home_chips") {
+        // as the first of them. During initial load, HomeLoadingSkeleton already shows the chips.
+        if (!(isLoading && homeSections.isEmpty())) {
+          item(key = "home_chips", contentType = "chips") {
           ChipsRow(
             chips =
               homePage
@@ -892,6 +905,7 @@ fun HomeScreen(
               }
             },
           )
+          }
         }
 
         // The Podcast chip opens with the user's own podcasts; the music Home stays free of them.
@@ -904,8 +918,8 @@ fun HomeScreen(
           )
         }
 
-        if (isLoading && homePage?.chips.isNullOrEmpty()) {
-          item(key = "chips_shimmer") {
+        if (isLoading && homePage?.chips.isNullOrEmpty() && homeSections.isNotEmpty()) {
+          item(key = "chips_shimmer", contentType = "chips_shimmer") {
             ShimmerHost {
               Row(
                 modifier =
@@ -1446,7 +1460,10 @@ fun HomeScreen(
                     rawItems.all { it is SongItem } &&
                     sectionSongs.distinctBy { it.id }.size >= HomeSongListMinSongs
 
-                item(key = "home_section_title_${section.index}") {
+                item(
+                  key = "home_section_title_${section.index}",
+                  contentType = "section_title",
+                ) {
                   NavigationTitle(
                     title = sectionData.title,
                     label = sectionData.label,
@@ -1497,8 +1514,13 @@ fun HomeScreen(
 
                 if (isSongsOnlySection) {
 
-                  item(key = "home_section_list_${section.index}") {
-                    val rowCount = min(4, sectionSongs.size).coerceAtLeast(1)
+                  item(
+                    key = "home_section_list_${section.index}",
+                    contentType = "section_song_grid",
+                  ) {
+                    val distinctSongs =
+                      remember(sectionSongs) { sectionSongs.distinctBy { it.id } }
+                    val rowCount = min(4, distinctSongs.size).coerceAtLeast(1)
                     LazyHorizontalGrid(
                       state = rememberLazyGridState(),
                       rows = GridCells.Fixed(rowCount),
@@ -1513,7 +1535,7 @@ fun HomeScreen(
                           .animateItem(),
                     ) {
                       itemsIndexed(
-                        items = sectionSongs.distinctBy { it.id },
+                        items = distinctSongs,
                         key = { _, it -> it.id },
                       ) { index, song ->
                         YouTubeListItem(
@@ -1572,7 +1594,11 @@ fun HomeScreen(
                   }
                 } else {
 
-                  item(key = "home_section_list_${section.index}") {
+                  item(
+                    key = "home_section_list_${section.index}",
+                    contentType = "section_row",
+                  ) {
+                    val distinctItems = remember(rawItems) { rawItems.distinctBy { it.id } }
                     LazyRow(
                       contentPadding =
                         WindowInsets.systemBars
@@ -1580,7 +1606,7 @@ fun HomeScreen(
                           .asPaddingValues(),
                       modifier = Modifier.animateItem(),
                     ) {
-                      items(rawItems.distinctBy { it.id }, key = { it.id }) { item ->
+                      items(distinctItems, key = { it.id }) { item ->
                         ytGridItem(item)
                       }
                     }
@@ -1623,65 +1649,19 @@ fun HomeScreen(
           }
         }
 
-        if (
-          isLoading || homePage?.continuation != null && homePage?.sections?.isNotEmpty() == true
-        ) {
-          item(key = "loading_shimmer") {
-            ShimmerHost(modifier = Modifier.animateItem()) {
-              // 1. Quick Picks Skeleton
-              Row(
-                modifier =
-                  Modifier.horizontalScroll(rememberScrollState())
-                    .padding(
-                      WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-                    ),
-              ) {
-                repeat(3) {
-                  Spacer(
-                    modifier =
-                      Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
-                        .width(300.dp)
-                        .height(360.dp)
-                        .clip(MaterialTheme.shapes.extraLarge)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                  )
-                }
-              }
-
-              // 2. Speed Dial Skeleton
-              TextPlaceholder(
-                height = 36.dp,
-                modifier = Modifier.padding(12.dp).width(200.dp),
-              )
-              Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                repeat(2) {
-                  Row(modifier = Modifier.fillMaxWidth()) {
-                    repeat(3) {
-                      GridItemPlaceHolder(modifier = Modifier.weight(1f), fillMaxWidth = true)
-                    }
-                  }
-                }
-              }
-
-              // 3. Generic Row Skeleton
-              TextPlaceholder(
-                height = 36.dp,
-                modifier = Modifier.padding(12.dp).width(250.dp),
-              )
-              Row(
-                modifier =
-                  Modifier.horizontalScroll(rememberScrollState())
-                    .padding(
-                      WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-                    ),
-              ) {
-                repeat(4) { GridItemPlaceHolder() }
-              }
-            }
+        if (isLoading && homeSections.isEmpty()) {
+          item(key = "initial_loading_skeleton", contentType = "loading_skeleton") {
+            HomeLoadingSkeleton(modifier = Modifier.animateItem())
+          }
+        } else if (isLoadingMore && homeSections.isNotEmpty()) {
+          item(key = "pagination_loader", contentType = "pagination_loader") {
+            HomePaginationSkeleton()
           }
         }
 
-        item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(30.dp)) }
+        item(key = "bottom_spacer", contentType = "spacer") {
+          Spacer(modifier = Modifier.height(30.dp))
+        }
       }
     }
   }

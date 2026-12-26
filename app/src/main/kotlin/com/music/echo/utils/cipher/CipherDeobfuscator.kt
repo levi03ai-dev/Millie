@@ -22,23 +22,32 @@ object CipherDeobfuscator {
   lateinit var appContext: Context
     private set
 
+  @Volatile private var storesInitialized = false
+
   fun initialize(context: Context) {
     Timber.tag(TAG).d("CipherDeobfuscator initializing...")
     appContext = context.applicationContext
-    // Load the player-config table (bundled asset + last-good cached remote overlay) so
-    // configs exist before any lookup, then kick a non-blocking TTL-gated refresh against
-    // the remote config file. Order is load-bearing: synchronous load first, async refresh after.
-    Timber.tag(TAG).d("Initializing PlayerConfigStore (bundled + cached overlay)...")
-    PlayerConfigStore.initialize(appContext)
-    Timber.tag(TAG)
-      .d(
-        "Known config hashes after init: ${PlayerConfigStore.knownHashes().sorted().joinToString()}",
-      )
-    PlayerConfigStore.scheduleStartupRefresh()
-    // Cosmetic "cipher support added" dates for the song-details sheet — pulled purely from a
-    // remote file and decoupled from the decipher path (any failure just yields an unknown date).
-    PlayerDatesStore.initialize(appContext)
-    Timber.tag(TAG).d("CipherDeobfuscator initialized")
+    if (storesInitialized) return
+    storesInitialized = true
+    val ctx = appContext
+    // Keep appContext immediately ready for callers, and move asset/cache disk I/O and JSON
+    // parsing off the main thread so cold start renders the first frame without blocking.
+    // Order stays load-bearing: synchronous PlayerConfigStore.initialize first, async refresh after.
+    Thread {
+      PlayerConfigStore.initialize(ctx)
+      Timber.tag(TAG)
+        .d(
+          "Known config hashes after init: ${PlayerConfigStore.knownHashes().sorted().joinToString()}",
+        )
+      PlayerConfigStore.scheduleStartupRefresh()
+      PlayerDatesStore.initialize(ctx)
+      Timber.tag(TAG).d("CipherDeobfuscator initialized")
+    }
+      .apply {
+        name = "cipher-init"
+        isDaemon = true
+        start()
+      }
   }
 
   private var cipherWebView: CipherWebView? = null
