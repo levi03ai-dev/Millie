@@ -769,6 +769,245 @@ fun SpiderManPlayPauseButton(
 }
 
 /**
+ * Lightweight Ben-Day halftone comic-dot background wash radiating from the bottom-left corner
+ * (opposite the top-right spider-web). Zero blur, pure native vector draw for 120fps.
+ */
+@Composable
+fun Modifier.spiderManHalftoneCorner(
+  alpha: Float = 0.08f,
+): Modifier {
+  val tokens = MaterialTheme.spiderMan
+  val dotColor = tokens.accentRed.copy(alpha = alpha)
+  return this.drawWithContent {
+    drawContent()
+    val step = 14.dp.toPx()
+    val maxDist = minOf(size.width, size.height) * 0.62f
+    val maxRadius = 2.9.dp.toPx()
+    val cols = (maxDist / step).toInt() + 1
+    val rows = (maxDist / step).toInt() + 1
+    val originY = size.height
+    for (row in 0..rows) {
+      val y = originY - row * step
+      val rowOffset = if (row % 2 == 1) step * 0.5f else 0f
+      for (col in 0..cols) {
+        val x = col * step + rowOffset
+        val dx = x
+        val dy = originY - y
+        val dist = kotlin.math.sqrt(dx * dx + dy * dy)
+        if (dist < maxDist) {
+          val t = 1f - (dist / maxDist)
+          val radius = maxRadius * t * t
+          if (radius > 0.4f) {
+            drawCircle(
+              color = dotColor.copy(alpha = dotColor.alpha * (0.35f + 0.65f * t)),
+              radius = radius,
+              center = Offset(x, y),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Crisp geometric minimal spider silhouette emblem drawn in pure Compose vector paths. */
+@Composable
+fun SpiderManEmblemCanvas(
+  color: Color,
+  modifier: Modifier = Modifier,
+) {
+  Canvas(modifier = modifier) {
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val s = size.minDimension
+    val legStroke = Stroke(width = (s * 0.068f).coerceAtLeast(1.2.dp.toPx()))
+
+    // Stylized body (head + abdomen)
+    drawOval(
+      color = color,
+      topLeft = Offset(cx - s * 0.08f, cy - s * 0.16f),
+      size = Size(s * 0.16f, s * 0.15f),
+    )
+    drawOval(
+      color = color,
+      topLeft = Offset(cx - s * 0.11f, cy - s * 0.02f),
+      size = Size(s * 0.22f, s * 0.24f),
+    )
+
+    // 4 pairs of sharp angled Spider-Verse legs (mirrored left/right)
+    val path = Path()
+    for (dir in listOf(-1f, 1f)) {
+      // Upper front leg
+      path.reset()
+      path.moveTo(cx + dir * s * 0.07f, cy - s * 0.07f)
+      path.lineTo(cx + dir * s * 0.24f, cy - s * 0.24f)
+      path.lineTo(cx + dir * s * 0.34f, cy - s * 0.38f)
+      drawPath(path, color = color, style = legStroke)
+
+      // Mid-upper leg
+      path.reset()
+      path.moveTo(cx + dir * s * 0.09f, cy - s * 0.01f)
+      path.lineTo(cx + dir * s * 0.31f, cy - s * 0.11f)
+      path.lineTo(cx + dir * s * 0.42f, cy - s * 0.22f)
+      drawPath(path, color = color, style = legStroke)
+
+      // Mid-lower leg
+      path.reset()
+      path.moveTo(cx + dir * s * 0.09f, cy + s * 0.05f)
+      path.lineTo(cx + dir * s * 0.32f, cy + s * 0.08f)
+      path.lineTo(cx + dir * s * 0.40f, cy + s * 0.22f)
+      drawPath(path, color = color, style = legStroke)
+
+      // Rear lower leg
+      path.reset()
+      path.moveTo(cx + dir * s * 0.07f, cy + s * 0.11f)
+      path.lineTo(cx + dir * s * 0.22f, cy + s * 0.24f)
+      path.lineTo(cx + dir * s * 0.28f, cy + s * 0.40f)
+      drawPath(path, color = color, style = legStroke)
+    }
+  }
+}
+
+/**
+ * Spider-web strand pull-to-refresh indicator: a taut silk strand stretches down from the top edge
+ * carrying a bouncy circular comic spider crest that spins/pulses while refreshing.
+ */
+@Composable
+fun SpiderManPullToRefreshIndicator(
+  isRefreshing: Boolean,
+  distanceFraction: Float,
+  modifier: Modifier = Modifier,
+) {
+  val tokens = MaterialTheme.spiderMan
+  val clampedPull = distanceFraction.coerceIn(0f, 1.5f)
+  val targetDrop =
+    when {
+      isRefreshing -> 68.dp
+      clampedPull > 0.01f -> (12f + clampedPull * 64f).dp
+      else -> 0.dp
+    }
+  val dropOffset by
+    animateDpAsState(
+      targetValue = targetDrop,
+      animationSpec =
+        androidx.compose.animation.core.spring(
+          dampingRatio = if (isRefreshing) 0.50f else 0.72f,
+          stiffness = 380f,
+        ),
+      label = "spiderWebDrop",
+    )
+  val visibleAlpha by
+    animateFloatAsState(
+      targetValue = if (isRefreshing || clampedPull > 0.04f) 1f else 0f,
+      animationSpec = tween(160),
+      label = "spiderWebVisibleAlpha",
+    )
+
+  if (dropOffset <= 1.dp && !isRefreshing) return
+
+  val infiniteTransition = rememberInfiniteTransition(label = "spiderRefresh")
+  val swingAngle by
+    infiniteTransition.animateFloat(
+      initialValue = -10f,
+      targetValue = 10f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(durationMillis = 650),
+          repeatMode = RepeatMode.Reverse,
+        ),
+      label = "spiderSwing",
+    )
+  val spinRotation by
+    infiniteTransition.animateFloat(
+      initialValue = 0f,
+      targetValue = 360f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(durationMillis = 2200, easing = LinearEasing),
+          repeatMode = RepeatMode.Restart,
+        ),
+      label = "spiderRefreshSpin",
+    )
+
+  val strandColor = if (tokens.isDark) Color.White.copy(alpha = 0.85f) else tokens.inkBorder
+  Box(
+    contentAlignment = Alignment.TopCenter,
+    modifier = modifier.fillMaxWidth().height(dropOffset + 48.dp).graphicsLayer { alpha = visibleAlpha },
+  ) {
+    // Taut vertical silk strand anchored to the top edge
+    Canvas(modifier = Modifier.size(width = 4.dp, height = dropOffset.coerceAtLeast(1.dp))) {
+      val cx = size.width / 2f
+      drawLine(
+        color = strandColor,
+        start = Offset(cx, 0f),
+        end = Offset(cx, size.height),
+        strokeWidth = 1.6.dp.toPx(),
+      )
+      // Tiny anchor silk tick marks along strand
+      val step = 12.dp.toPx()
+      var y = step
+      while (y < size.height - 4.dp.toPx()) {
+        drawCircle(color = tokens.accentRed, radius = 1.2.dp.toPx(), center = Offset(cx, y))
+        y += step
+      }
+    }
+
+    // Hanging circular comic spider medallion
+    Box(
+      contentAlignment = Alignment.Center,
+      modifier =
+        Modifier.offset(y = (dropOffset - 2.dp).coerceAtLeast(0.dp))
+          .size(38.dp)
+          .graphicsLayer {
+            rotationZ =
+              if (isRefreshing) swingAngle
+              else (clampedPull * 24f).coerceAtMost(24f)
+          }
+          .spiderManComicBorder(
+            shape = CircleShape,
+            highlighted = true,
+            offsetDp = 2.dp,
+            strokeWidthDp = 1.6.dp,
+            shadowColorOverride = tokens.accentRed.copy(alpha = 0.65f),
+            outlineColorOverride = tokens.inkBorder,
+          )
+          .clip(CircleShape)
+          .background(tokens.accentRed),
+    ) {
+      // Subtle rotating web ring behind spider emblem while refreshing
+      if (isRefreshing) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+          val cx = size.width / 2f
+          val cy = size.height / 2f
+          val r = size.minDimension * 0.43f
+          rotate(degrees = spinRotation, pivot = Offset(cx, cy)) {
+            for (i in 0 until 6) {
+              val a = i * (PI / 3.0)
+              drawLine(
+                color = Color.White.copy(alpha = 0.35f),
+                start = Offset(cx, cy),
+                end = Offset(cx + cos(a).toFloat() * r, cy + sin(a).toFloat() * r),
+                strokeWidth = 1.dp.toPx(),
+              )
+            }
+            drawCircle(
+              color = Color.White.copy(alpha = 0.32f),
+              radius = r * 0.72f,
+              center = Offset(cx, cy),
+              style = Stroke(width = 1.dp.toPx()),
+            )
+          }
+        }
+      }
+      SpiderManEmblemCanvas(
+        color = Color.White,
+        modifier = Modifier.size(22.dp),
+      )
+    }
+  }
+}
+
+/**
  * Distinct Spider-Verse rounded artwork frame with iconic chromatic double-plate misregistration
  * (cyan shifted top-left, crimson shifted bottom-right — zero blur!).
  */

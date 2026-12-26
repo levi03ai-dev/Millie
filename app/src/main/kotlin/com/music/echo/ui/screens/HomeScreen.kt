@@ -853,13 +853,23 @@ fun HomeScreen(
     isRefreshing = isRefreshing,
     onRefresh = viewModel::refresh,
     indicator = {
-      PullToRefreshDefaults.LoadingIndicator(
-        state = pullRefreshState,
-        isRefreshing = isRefreshing,
-        modifier =
-          Modifier.align(Alignment.TopCenter)
-            .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()),
-      )
+      if (MaterialTheme.isSpiderManTheme) {
+        echo.music.iad1tya.ui.component.SpiderManPullToRefreshIndicator(
+          isRefreshing = isRefreshing,
+          distanceFraction = pullRefreshState.distanceFraction,
+          modifier =
+            Modifier.align(Alignment.TopCenter)
+              .padding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top).asPaddingValues()),
+        )
+      } else {
+        PullToRefreshDefaults.LoadingIndicator(
+          state = pullRefreshState,
+          isRefreshing = isRefreshing,
+          modifier =
+            Modifier.align(Alignment.TopCenter)
+              .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()),
+        )
+      }
     },
   ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
