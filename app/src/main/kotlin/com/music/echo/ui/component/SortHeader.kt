@@ -41,10 +41,13 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.PlaylistSongSortType
 import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -64,6 +67,8 @@ inline fun <reified T : Enum<T>> SortHeader(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
 
   SplitButtonLayout(
     leadingButton = {
@@ -73,12 +78,14 @@ inline fun <reified T : Enum<T>> SortHeader(
           ButtonDefaults.buttonColors(
             containerColor =
               when {
+                isSpiderMan -> spider.surface1
                 isCyberpunk -> cyber.surface2
                 isNothing -> tokens.surface2
                 else -> MaterialTheme.colorScheme.surfaceContainerHigh
               },
             contentColor =
               when {
+                isSpiderMan -> spider.textPrimary
                 isCyberpunk -> cyber.accentCyan
                 isNothing -> tokens.textPrimary
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -86,6 +93,7 @@ inline fun <reified T : Enum<T>> SortHeader(
           ),
         border =
           when {
+            isSpiderMan -> androidx.compose.foundation.BorderStroke(1.5.dp, spider.inkBorder)
             isCyberpunk -> androidx.compose.foundation.BorderStroke(1.dp, cyber.glowBorder)
             isNothing -> androidx.compose.foundation.BorderStroke(1.dp, tokens.border)
             else -> null
@@ -94,12 +102,14 @@ inline fun <reified T : Enum<T>> SortHeader(
       ) {
         Text(
           text =
-            if (isNothing || isCyberpunk) stringResource(sortTypeText(sortType)).uppercase()
+            if (isNothing || isCyberpunk || isSpiderMan)
+              stringResource(sortTypeText(sortType)).uppercase()
             else stringResource(sortTypeText(sortType)),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
           style =
             when {
+              isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
               isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
               isNothing -> NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
               else -> MaterialTheme.typography.labelLarge
@@ -123,12 +133,14 @@ inline fun <reified T : Enum<T>> SortHeader(
               ButtonDefaults.buttonColors(
                 containerColor =
                   when {
+                    isSpiderMan -> spider.accentRed
                     isCyberpunk -> cyber.surface2
                     isNothing -> tokens.surface2
                     else -> MaterialTheme.colorScheme.surfaceContainerHigh
                   },
                 contentColor =
                   when {
+                    isSpiderMan -> androidx.compose.ui.graphics.Color.White
                     isCyberpunk -> cyber.accentCyan
                     isNothing -> tokens.textPrimary
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -136,6 +148,7 @@ inline fun <reified T : Enum<T>> SortHeader(
               ),
             border =
               when {
+                isSpiderMan -> androidx.compose.foundation.BorderStroke(1.5.dp, spider.inkBorder)
                 isCyberpunk -> androidx.compose.foundation.BorderStroke(1.dp, cyber.glowBorder)
                 isNothing -> androidx.compose.foundation.BorderStroke(1.dp, tokens.border)
                 else -> null

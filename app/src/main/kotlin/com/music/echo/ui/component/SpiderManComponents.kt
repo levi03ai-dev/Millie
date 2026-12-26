@@ -489,11 +489,6 @@ fun SpiderManCard(
         ),
     shape = shape,
     color = if (highlighted) tokens.surface2 else tokens.surface1,
-    border =
-      BorderStroke(
-        width = if (highlighted) 2.dp else 1.4.dp,
-        color = if (highlighted) tokens.accentRed else tokens.inkBorder,
-      ),
     shadowElevation = 0.dp,
     tonalElevation = 0.dp,
   ) {
@@ -528,49 +523,67 @@ fun SpiderManStatusPill(
 }
 
 /**
- * Iconic Spider-Verse comic-panel offset border: draws a crisp solid chromatic shadow plate
- * offset slightly down-right (zero blur, pure native vector draw for 120fps).
+ * Iconic Spider-Verse comic-panel offset border:
+ * - Draws a solid chromatic drop shadow behind the element (`drawBehind`) — always place BEFORE `.clip()`.
+ * - Draws a razor-sharp ink/crimson outline on top (`drawWithContent`) so `Card`/`Surface` fills never hide it.
+ * Zero blur, pure native vector draw for 120fps.
  */
 @Composable
 fun Modifier.spiderManComicBorder(
   shape: Shape = MaterialTheme.spiderMan.cardShape,
   highlighted: Boolean = false,
   offsetDp: Dp = 2.5.dp,
+  strokeWidthDp: Dp = if (highlighted) 2.dp else 1.6.dp,
+  shadowColorOverride: Color? = null,
+  outlineColorOverride: Color? = null,
 ): Modifier {
   val tokens = MaterialTheme.spiderMan
   val shadowColor =
-    when {
-      highlighted && tokens.isDark -> tokens.accentCyan.copy(alpha = 0.72f)
-      highlighted -> tokens.accentRed.copy(alpha = 0.85f)
-      tokens.isDark -> tokens.accentRed.copy(alpha = 0.42f)
-      else -> tokens.inkBorder.copy(alpha = 0.88f)
-    }
+    shadowColorOverride
+      ?: when {
+        highlighted && tokens.isDark -> tokens.accentCyan.copy(alpha = 0.78f)
+        highlighted -> tokens.inkBorder
+        tokens.isDark -> tokens.accentRed.copy(alpha = 0.50f)
+        else -> tokens.inkBorder.copy(alpha = 0.90f)
+      }
   val outlineColor =
-    when {
-      highlighted -> tokens.accentRed
-      tokens.isDark -> tokens.inkBorder
-      else -> tokens.inkBorder
+    outlineColorOverride
+      ?: when {
+        highlighted && tokens.isDark -> tokens.accentRed
+        highlighted -> tokens.inkBorder
+        else -> tokens.inkBorder
+      }
+  return this
+    .drawBehind {
+      val d = offsetDp.toPx()
+      if (d > 0f) {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        translate(left = d, top = d) {
+          drawOutline(outline = outline, color = shadowColor)
+        }
+      }
     }
-  return this.drawBehind {
-    val d = offsetDp.toPx()
-    val outline = shape.createOutline(size, layoutDirection, this)
-    translate(left = d, top = d) {
-      drawOutline(outline = outline, color = shadowColor)
+    .drawWithContent {
+      drawContent()
+      val strokePx = strokeWidthDp.toPx()
+      if (strokePx > 0f) {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        drawOutline(
+          outline = outline,
+          color = outlineColor,
+          style = Stroke(width = strokePx),
+        )
+      }
     }
-    drawOutline(
-      outline = outline,
-      color = outlineColor,
-      style = Stroke(width = if (highlighted) 2.dp.toPx() else 1.4.dp.toPx()),
-    )
-  }
 }
 
-/** Backwards-compatible alias delegating to the new distinct comic-panel border. */
+/** Backwards-compatible alias delegating to the distinct comic-panel border. */
 @Composable
 fun Modifier.spiderManGlitchBorder(
   shape: Shape = MaterialTheme.spiderMan.cardShape,
   highlighted: Boolean = false,
-): Modifier = spiderManComicBorder(shape = shape, highlighted = highlighted)
+  offsetDp: Dp = 2.5.dp,
+): Modifier = spiderManComicBorder(shape = shape, highlighted = highlighted, offsetDp = offsetDp)
 
 /** Lightweight subtle geometric spider-web accent drawn in the top-right corner. */
 @Composable

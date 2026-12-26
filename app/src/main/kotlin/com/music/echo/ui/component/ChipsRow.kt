@@ -86,7 +86,7 @@ fun <E> ChipsRow(
     modifier =
       modifier
         .fillMaxWidth()
-        .padding(top = 8.dp, bottom = 4.dp)
+        .padding(top = 8.dp, bottom = if (isSpiderMan) 8.dp else 4.dp)
         .horizontalScroll(rememberScrollState())
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
   ) {
@@ -102,7 +102,7 @@ fun <E> ChipsRow(
 
       val cornerRadius by
         animateDpAsState(
-          targetValue = if (isNothing) 999.dp else 12.dp,
+          targetValue = if (isNothing || isSpiderMan) 999.dp else 12.dp,
           animationSpec =
             spring(
               dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -130,9 +130,9 @@ fun <E> ChipsRow(
             isSpiderMan ->
               FilterChipDefaults.filterChipColors(
                 containerColor = spider.surface1,
-                labelColor = spider.textSecondary,
-                selectedContainerColor = spider.accentRed.copy(alpha = 0.22f),
-                selectedLabelColor = spider.textPrimary,
+                labelColor = spider.textPrimary,
+                selectedContainerColor = spider.accentRed,
+                selectedLabelColor = Color.White,
                 selectedLeadingIconColor = spider.accentCyan,
               )
             isCyberpunk ->
@@ -165,7 +165,12 @@ fun <E> ChipsRow(
             when {
               isSpiderMan -> {
                 {
-                  Box(modifier = Modifier.size(6.dp).background(spider.accentCyan))
+                  Box(
+                    modifier =
+                      Modifier.size(7.dp)
+                        .clip(CircleShape)
+                        .background(spider.accentCyan),
+                  )
                 }
               }
               isCyberpunk -> {
@@ -193,15 +198,14 @@ fun <E> ChipsRow(
           },
         shape =
           when {
-            isSpiderMan -> spider.pillShape
+            isSpiderMan -> CircleShape
             isCyberpunk -> cyber.pillShape
             isNothing -> CircleShape
             else -> RoundedCornerShape(cornerRadius)
           },
         border =
           when {
-            isSpiderMan ->
-              BorderStroke(1.dp, if (isSelected) spider.accentRed else spider.border)
+            isSpiderMan -> null
             isCyberpunk ->
               BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
             isNothing ->
@@ -212,8 +216,19 @@ fun <E> ChipsRow(
           Modifier
             .then(
               when {
-                isSpiderMan && isSelected ->
-                  Modifier.spiderManGlitchBorder(spider.pillShape, highlighted = true)
+                isSpiderMan ->
+                  Modifier.spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = isSelected,
+                    offsetDp = if (isSelected) 2.5.dp else 1.5.dp,
+                    strokeWidthDp = if (isSelected) 1.8.dp else 1.4.dp,
+                    shadowColorOverride =
+                      if (isSelected) {
+                        if (spider.isDark) spider.accentCyan else spider.inkBorder
+                      } else null,
+                    outlineColorOverride =
+                      if (isSelected && !spider.isDark) spider.inkBorder else null,
+                  )
                 isCyberpunk && isSelected ->
                   Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = true)
                 else -> Modifier
@@ -228,7 +243,7 @@ fun <E> ChipsRow(
           ),
       )
 
-      Spacer(Modifier.width(8.dp))
+      Spacer(Modifier.width(if (isSpiderMan) 10.dp else 8.dp))
     }
   }
 }
@@ -249,6 +264,8 @@ fun <Int> ChoiceChipsRow(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   var menuExpanded by remember { mutableStateOf(false) }
 
   var expandIconDegree by remember { mutableFloatStateOf(0f) }
@@ -263,6 +280,7 @@ fun <Int> ChoiceChipsRow(
     Row(
       modifier =
         Modifier.fillMaxWidth()
+          .padding(bottom = if (isSpiderMan) 4.dp else 0.dp)
           .horizontalScroll(rememberScrollState())
           .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
     ) {
@@ -270,7 +288,18 @@ fun <Int> ChoiceChipsRow(
       Box(contentAlignment = Alignment.Center) {
         FilterChip(
           selected = false,
-          modifier = Modifier.padding(horizontal = 4.dp),
+          modifier =
+            Modifier.padding(horizontal = 4.dp)
+              .then(
+                if (isSpiderMan)
+                  Modifier.spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = false,
+                    offsetDp = 1.5.dp,
+                    strokeWidthDp = 1.4.dp,
+                  )
+                else Modifier,
+              ),
           onClick = {
             menuExpanded = !menuExpanded
             expandIconDegree -= 180
@@ -284,9 +313,16 @@ fun <Int> ChoiceChipsRow(
                 OptionStats.CONTINUOUS -> stringResource(id = R.string.continuous)
               }
             Text(
-              text = if (isNothing) selectedLabel.uppercase() else selectedLabel,
+              text =
+                if (isNothing || isCyberpunk || isSpiderMan) selectedLabel.uppercase()
+                else selectedLabel,
               style =
-                if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
+                when {
+                  isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
+                  isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
+                  isNothing -> NothingTextStyles.monoBadge
+                  else -> MaterialTheme.typography.labelLarge
+                },
             )
           },
           leadingIcon = {
@@ -303,19 +339,57 @@ fun <Int> ChoiceChipsRow(
               modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
             )
           },
-          shape = if (isNothing) CircleShape else RoundedCornerShape(16.dp),
-          border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+          shape =
+            when {
+              isSpiderMan -> CircleShape
+              isCyberpunk -> cyber.pillShape
+              isNothing -> CircleShape
+              else -> RoundedCornerShape(16.dp)
+            },
+          border =
+            when {
+              isSpiderMan -> null
+              isCyberpunk -> BorderStroke(1.dp, cyber.border)
+              isNothing -> BorderStroke(1.dp, tokens.border)
+              else -> null
+            },
           colors =
             FilterChipDefaults.filterChipColors(
-              containerColor = if (isNothing) tokens.surface1 else containerColor,
+              containerColor =
+                when {
+                  isSpiderMan -> spider.surface1
+                  isCyberpunk -> cyber.surface1
+                  isNothing -> tokens.surface1
+                  else -> containerColor
+                },
               selectedContainerColor =
-                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+                when {
+                  isSpiderMan -> spider.accentRed
+                  isCyberpunk -> cyber.accentCyan.copy(alpha = 0.2f)
+                  isNothing -> tokens.textPrimary
+                  else -> MaterialTheme.colorScheme.onSurface
+                },
               labelColor =
-                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+                when {
+                  isSpiderMan -> spider.textPrimary
+                  isCyberpunk -> cyber.textPrimary
+                  isNothing -> tokens.textPrimary
+                  else -> MaterialTheme.colorScheme.onSurface
+                },
               selectedLabelColor =
-                if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
+                when {
+                  isSpiderMan -> Color.White
+                  isCyberpunk -> cyber.accentCyan
+                  isNothing -> tokens.canvas
+                  else -> MaterialTheme.colorScheme.surface
+                },
               iconColor =
-                if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                when {
+                  isSpiderMan -> spider.accentRed
+                  isCyberpunk -> cyber.accentCyan
+                  isNothing -> tokens.textSecondary
+                  else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
             ),
         )
 
@@ -328,7 +402,20 @@ fun <Int> ChoiceChipsRow(
         ) {
           options.forEach { option ->
             DropdownMenuItem(
-              text = { Text(text = option.second) },
+              text = {
+                Text(
+                  text =
+                    if (isSpiderMan || isCyberpunk || isNothing) option.second.uppercase()
+                    else option.second,
+                  style =
+                    when {
+                      isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
+                      isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
+                      isNothing -> NothingTextStyles.monoBadge
+                      else -> MaterialTheme.typography.bodyLarge
+                    },
+                )
+              },
               onClick = {
                 onSelectionChange(option.first)
                 expandIconDegree += 180
@@ -344,7 +431,15 @@ fun <Int> ChoiceChipsRow(
           .padding(horizontal = 4.dp)
           .align(Alignment.CenterVertically),
       ) {
-        VerticalDivider()
+        VerticalDivider(
+          color =
+            when {
+              isSpiderMan -> spider.inkBorder.copy(alpha = 0.45f)
+              isCyberpunk -> cyber.border
+              isNothing -> tokens.border
+              else -> MaterialTheme.colorScheme.outlineVariant
+            },
+        )
       }
 
       chips.forEach { (value, label) ->
@@ -352,7 +447,7 @@ fun <Int> ChoiceChipsRow(
 
         val cornerRadius by
           animateDpAsState(
-            targetValue = if (isNothing) 999.dp else 12.dp,
+            targetValue = if (isNothing || isSpiderMan) 999.dp else 12.dp,
             animationSpec =
               spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -364,52 +459,122 @@ fun <Int> ChoiceChipsRow(
         FilterChip(
           label = {
             Text(
-              text = if (isNothing) label.uppercase() else label,
+              text = if (isNothing || isCyberpunk || isSpiderMan) label.uppercase() else label,
               style =
-                if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
+                when {
+                  isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
+                  isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
+                  isNothing -> NothingTextStyles.monoBadge
+                  else -> MaterialTheme.typography.labelLarge
+                },
             )
           },
           selected = isSelected,
           colors =
             FilterChipDefaults.filterChipColors(
-              containerColor = if (isNothing) tokens.surface1 else containerColor,
+              containerColor =
+                when {
+                  isSpiderMan -> spider.surface1
+                  isCyberpunk -> cyber.surface1
+                  isNothing -> tokens.surface1
+                  else -> containerColor
+                },
               selectedContainerColor =
-                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+                when {
+                  isSpiderMan -> spider.accentRed
+                  isCyberpunk -> cyber.accentCyan.copy(alpha = 0.2f)
+                  isNothing -> tokens.textPrimary
+                  else -> MaterialTheme.colorScheme.onSurface
+                },
               labelColor =
-                if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                when {
+                  isSpiderMan -> spider.textPrimary
+                  isCyberpunk -> cyber.textSecondary
+                  isNothing -> tokens.textSecondary
+                  else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
               selectedLabelColor =
-                if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
+                when {
+                  isSpiderMan -> Color.White
+                  isCyberpunk -> cyber.accentCyan
+                  isNothing -> tokens.canvas
+                  else -> MaterialTheme.colorScheme.surface
+                },
               selectedLeadingIconColor =
-                if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
+                when {
+                  isSpiderMan -> spider.accentCyan
+                  isCyberpunk -> cyber.accentYellow
+                  isNothing -> tokens.canvas
+                  else -> MaterialTheme.colorScheme.surface
+                },
             ),
           onClick = { onValueUpdate(value) },
           leadingIcon =
             if (isSelected) {
               {
-                if (isNothing) {
-                  Box(
-                    modifier = Modifier.size(6.dp).clip(CircleShape).background(NothingRed),
-                  )
-                } else {
-                  Icon(
-                    imageVector = Icons.Filled.Done,
-                    contentDescription = null,
-                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                  )
+                when {
+                  isSpiderMan ->
+                    Box(
+                      modifier =
+                        Modifier.size(7.dp)
+                          .clip(CircleShape)
+                          .background(spider.accentCyan),
+                    )
+                  isCyberpunk ->
+                    Box(modifier = Modifier.size(6.dp).background(cyber.accentYellow))
+                  isNothing ->
+                    Box(
+                      modifier = Modifier.size(6.dp).clip(CircleShape).background(NothingRed),
+                    )
+                  else ->
+                    Icon(
+                      imageVector = Icons.Filled.Done,
+                      contentDescription = null,
+                      modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    )
                 }
               }
             } else {
               null
             },
-          shape = RoundedCornerShape(cornerRadius),
+          shape =
+            when {
+              isSpiderMan -> CircleShape
+              isCyberpunk -> cyber.pillShape
+              isNothing -> CircleShape
+              else -> RoundedCornerShape(cornerRadius)
+            },
           border =
-            if (isNothing) {
-              BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
-            } else {
-              null
+            when {
+              isSpiderMan -> null
+              isCyberpunk ->
+                BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
+              isNothing ->
+                BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
+              else -> null
             },
           modifier =
             Modifier.padding(horizontal = 4.dp)
+              .then(
+                when {
+                  isSpiderMan ->
+                    Modifier.spiderManComicBorder(
+                      shape = CircleShape,
+                      highlighted = isSelected,
+                      offsetDp = if (isSelected) 2.5.dp else 1.5.dp,
+                      strokeWidthDp = if (isSelected) 1.8.dp else 1.4.dp,
+                      shadowColorOverride =
+                        if (isSelected) {
+                          if (spider.isDark) spider.accentCyan else spider.inkBorder
+                        } else null,
+                      outlineColorOverride =
+                        if (isSelected && !spider.isDark) spider.inkBorder else null,
+                    )
+                  isCyberpunk && isSelected ->
+                    Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = true)
+                  else -> Modifier
+                },
+              )
               .animateContentSize(
                 animationSpec =
                   spring(

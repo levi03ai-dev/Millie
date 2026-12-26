@@ -29,6 +29,7 @@ import com.music.innertube.models.YTItem
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
@@ -65,6 +66,18 @@ fun HomeShortcutTile(
     modifier =
       modifier
         .height(56.dp)
+        .then(
+          when {
+            isSpiderMan ->
+              Modifier.spiderManComicBorder(
+                shape = tileShape,
+                highlighted = isActive,
+                offsetDp = 2.5.dp,
+              )
+            isCyberpunk -> Modifier.cyberpunkNeonBorder(tileShape, highlighted = isActive)
+            else -> Modifier
+          },
+        )
         .clip(tileShape)
         .background(
           when {
@@ -80,8 +93,6 @@ fun HomeShortcutTile(
         )
         .then(
           when {
-            isSpiderMan -> Modifier.spiderManGlitchBorder(tileShape, highlighted = isActive)
-            isCyberpunk -> Modifier.cyberpunkNeonBorder(tileShape, highlighted = isActive)
             isNothing ->
               Modifier.border(
                 1.dp,
@@ -118,9 +129,11 @@ fun HomeShortcutTile(
     Text(
       text = item.title,
       style =
-        if (isNothing || isCyberpunk || isSpiderMan)
-          NothingTextStyles.trackTitle.copy(fontSize = 13.sp)
-        else MaterialTheme.typography.labelLarge,
+        when {
+          isSpiderMan -> SpiderManTextStyles.trackTitle.copy(fontSize = 13.sp)
+          isNothing || isCyberpunk -> NothingTextStyles.trackTitle.copy(fontSize = 13.sp)
+          else -> MaterialTheme.typography.labelLarge
+        },
       fontWeight = FontWeight.Bold,
       color =
         when {

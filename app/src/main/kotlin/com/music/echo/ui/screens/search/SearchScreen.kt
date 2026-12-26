@@ -89,10 +89,14 @@ import echo.music.iad1tya.constants.SearchSource
 import echo.music.iad1tya.constants.SearchSourceKey
 import echo.music.iad1tya.db.entities.SearchHistory
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.HomeViewModel
@@ -205,6 +209,8 @@ fun SearchScreen(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val bottomPadding =
     LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
 
@@ -215,6 +221,7 @@ fun SearchScreen(
           Modifier.fillMaxWidth()
             .background(
               when {
+                isSpiderMan -> spider.canvas
                 isNothing -> tokens.canvas
                 pureBlack -> Color.Black
                 else -> MaterialTheme.colorScheme.background
@@ -230,23 +237,47 @@ fun SearchScreen(
                 .padding(horizontal = 20.dp)
                 .padding(top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            if (isNothing) {
-              Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(NothingRed))
+            when {
+              isSpiderMan ->
+                Box(
+                  modifier =
+                    Modifier.size(11.dp)
+                      .spiderManComicBorder(
+                        shape = CircleShape,
+                        highlighted = true,
+                        offsetDp = 1.5.dp,
+                        strokeWidthDp = 1.4.dp,
+                        shadowColorOverride =
+                          if (spider.isDark) spider.accentCyan else spider.inkBorder,
+                      )
+                      .clip(CircleShape)
+                      .background(spider.accentRed),
+                )
+              isNothing ->
+                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(NothingRed))
             }
             Text(
               text =
-                if (isNothing) stringResource(R.string.search).uppercase()
+                if (isNothing || isSpiderMan) stringResource(R.string.search).uppercase()
                 else stringResource(R.string.search),
               style =
-                if (isNothing) NothingTextStyles.screenTitle
-                else
-                  MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                  ),
-              color = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onBackground,
+                when {
+                  isSpiderMan -> SpiderManTextStyles.displayHeader.copy(fontSize = 24.sp)
+                  isNothing -> NothingTextStyles.screenTitle
+                  else ->
+                    MaterialTheme.typography.titleLarge.copy(
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 24.sp,
+                    )
+                },
+              color =
+                when {
+                  isSpiderMan -> spider.textPrimary
+                  isNothing -> tokens.textPrimary
+                  else -> MaterialTheme.colorScheme.onBackground
+                },
             )
           }
         }
@@ -258,9 +289,20 @@ fun SearchScreen(
               .padding(horizontal = 16.dp)
               .padding(top = if (searchActive) 10.dp else 0.dp, bottom = 12.dp)
               .height(56.dp)
+              .then(
+                if (isSpiderMan)
+                  Modifier.spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = searchActive,
+                    offsetDp = 2.5.dp,
+                    strokeWidthDp = if (searchActive) 2.dp else 1.6.dp,
+                  )
+                else Modifier,
+              )
               .clip(CircleShape)
               .background(
                 when {
+                  isSpiderMan -> if (searchActive) spider.surface2 else spider.surface1
                   isNothing -> tokens.surface2
                   pureBlack -> Color.White.copy(alpha = 0.12f)
                   else -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -303,7 +345,11 @@ fun SearchScreen(
                   ),
                 contentDescription = null,
                 tint =
-                  if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                  when {
+                    isSpiderMan -> spider.accentRed
+                    isNothing -> tokens.textPrimary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                  },
                 modifier = Modifier.size(22.dp),
               )
             }
@@ -315,19 +361,26 @@ fun SearchScreen(
                 Text(
                   text =
                     when {
-                      isNothing && searchSource == SearchSource.ONLINE ->
+                      (isNothing || isSpiderMan) && searchSource == SearchSource.ONLINE ->
                         "SEARCH ARTISTS, SONGS, LYRICS..."
-                      isNothing -> "SEARCH LIBRARY..."
+                      isNothing || isSpiderMan -> "SEARCH LIBRARY..."
                       searchSource == SearchSource.ONLINE -> "Artists, Songs, Lyrics & More"
                       else -> stringResource(R.string.search_library)
                     },
                   style =
-                    if (isNothing) NothingTextStyles.monoTimer.copy(color = tokens.textSecondary)
-                    else
-                      TextStyle(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        fontSize = 16.sp,
-                      ),
+                    when {
+                      isSpiderMan ->
+                        SpiderManTextStyles.monoTimer.copy(
+                          color = spider.textSecondary,
+                          fontSize = 13.sp,
+                        )
+                      isNothing -> NothingTextStyles.monoTimer.copy(color = tokens.textSecondary)
+                      else ->
+                        TextStyle(
+                          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                          fontSize = 16.sp,
+                        )
+                    },
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
@@ -353,14 +406,27 @@ fun SearchScreen(
                 textStyle =
                   TextStyle(
                     color =
-                      if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+                      when {
+                        isSpiderMan -> spider.textPrimary
+                        isNothing -> tokens.textPrimary
+                        else -> MaterialTheme.colorScheme.onSurface
+                      },
                     fontFamily =
-                      if (isNothing) echo.music.iad1tya.ui.theme.NothingFonts.Sans
-                      else androidx.compose.ui.text.font.FontFamily.Default,
+                      when {
+                        isSpiderMan -> echo.music.iad1tya.ui.theme.SpiderManFonts.Sans
+                        isNothing -> echo.music.iad1tya.ui.theme.NothingFonts.Sans
+                        else -> androidx.compose.ui.text.font.FontFamily.Default
+                      },
                     fontSize = 16.sp,
                   ),
                 cursorBrush =
-                  SolidColor(if (isNothing) NothingRed else MaterialTheme.colorScheme.primary),
+                  SolidColor(
+                    when {
+                      isSpiderMan -> spider.accentRed
+                      isNothing -> NothingRed
+                      else -> MaterialTheme.colorScheme.primary
+                    },
+                  ),
               )
             }
 
@@ -423,7 +489,12 @@ fun SearchScreen(
                       },
                     ),
                   contentDescription = "Search Source",
-                  tint = if (isNothing) NothingRed else MaterialTheme.colorScheme.primary,
+                  tint =
+                    when {
+                      isSpiderMan -> spider.accentRed
+                      isNothing -> NothingRed
+                      else -> MaterialTheme.colorScheme.primary
+                    },
                   modifier = Modifier.size(21.dp),
                 )
               }

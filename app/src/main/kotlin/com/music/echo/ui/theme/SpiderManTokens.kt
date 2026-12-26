@@ -14,16 +14,59 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import echo.music.iad1tya.R
 
 val SpiderRed = Color(0xFFFF2A3C)
 val SpiderCyan = Color(0xFF00E5FF)
 val SpiderMagenta = Color(0xFFFF2E97)
+
+/** Distinct geometric display & body font family for Spider-Verse (variable Outfit 400..900). */
+object SpiderManFonts {
+  @OptIn(ExperimentalTextApi::class)
+  val Sans: FontFamily =
+    FontFamily(
+      Font(
+        resId = R.font.outfit,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+      ),
+      Font(
+        resId = R.font.outfit,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+      ),
+      Font(
+        resId = R.font.outfit,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+      ),
+      Font(
+        resId = R.font.outfit,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700)),
+      ),
+      Font(
+        resId = R.font.outfit,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(800)),
+      ),
+      Font(
+        resId = R.font.outfit,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(FontVariation.weight(900)),
+      ),
+    )
+}
 
 /**
  * Distinct Miles Morales / Spider-Verse comic-panel design tokens.
@@ -47,7 +90,7 @@ data class SpiderManTokens(
   val accentMagenta: Color = SpiderMagenta,
   val cardRadius: Dp = 20.dp,
   val pillRadius: Dp = 999.dp,
-  val borderWidth: Dp = 1.5.dp,
+  val borderWidth: Dp = 1.6.dp,
 ) {
   val cardShape: CornerBasedShape
     get() = RoundedCornerShape(cardRadius)
@@ -64,8 +107,8 @@ val SpiderManDarkTokens =
     surface1 = Color(0xFF13131C),
     surface2 = Color(0xFF1D1D2B),
     border = Color(0xFF2D2A42),
-    inkBorder = Color(0xFF3A3554),
-    glowBorder = SpiderRed.copy(alpha = 0.72f),
+    inkBorder = Color(0xFF3E385C),
+    glowBorder = SpiderRed.copy(alpha = 0.78f),
     textPrimary = Color(0xFFF7F7FA),
     textSecondary = Color(0xFFA7A6BE),
     textMuted = Color(0xFF666580),
@@ -80,7 +123,7 @@ val SpiderManLightTokens =
     surface2 = Color(0xFFECE8F0),
     border = Color(0xFFC9C1D6),
     inkBorder = Color(0xFF161522),
-    glowBorder = Color(0xFFD91628).copy(alpha = 0.78f),
+    glowBorder = Color(0xFFD91628).copy(alpha = 0.85f),
     textPrimary = Color(0xFF101016),
     textSecondary = Color(0xFF4D4B63),
     textMuted = Color(0xFF817E99),
@@ -92,7 +135,7 @@ val SpiderManLightTokens =
 object SpiderManTextStyles {
   val displayHeader =
     TextStyle(
-      fontFamily = NothingFonts.Sans,
+      fontFamily = SpiderManFonts.Sans,
       fontWeight = FontWeight.Black,
       fontSize = 27.sp,
       lineHeight = 32.sp,
@@ -101,7 +144,7 @@ object SpiderManTextStyles {
 
   val screenTitle =
     TextStyle(
-      fontFamily = NothingFonts.Sans,
+      fontFamily = SpiderManFonts.Sans,
       fontWeight = FontWeight.Black,
       fontSize = 20.sp,
       lineHeight = 25.sp,
@@ -110,25 +153,34 @@ object SpiderManTextStyles {
 
   val sectionHeader =
     TextStyle(
-      fontFamily = NothingFonts.Sans,
+      fontFamily = SpiderManFonts.Sans,
       fontWeight = FontWeight.Black,
-      fontSize = 13.sp,
-      lineHeight = 17.sp,
+      fontSize = 12.sp,
+      lineHeight = 16.sp,
       letterSpacing = 0.08.em,
     )
 
   val trackTitle =
     TextStyle(
-      fontFamily = NothingFonts.Sans,
+      fontFamily = SpiderManFonts.Sans,
       fontWeight = FontWeight.Bold,
       fontSize = 15.sp,
       lineHeight = 20.sp,
       letterSpacing = 0.05.sp,
     )
 
+  val body =
+    TextStyle(
+      fontFamily = SpiderManFonts.Sans,
+      fontWeight = FontWeight.Medium,
+      fontSize = 13.sp,
+      lineHeight = 18.sp,
+      letterSpacing = 0.05.sp,
+    )
+
   val monoTimer =
     TextStyle(
-      fontFamily = NothingFonts.Sans,
+      fontFamily = SpiderManFonts.Sans,
       fontWeight = FontWeight.Bold,
       fontSize = 12.sp,
       lineHeight = 16.sp,
@@ -138,11 +190,11 @@ object SpiderManTextStyles {
 
   val badge =
     TextStyle(
-      fontFamily = NothingFonts.Sans,
+      fontFamily = SpiderManFonts.Sans,
       fontWeight = FontWeight.Black,
       fontSize = 10.sp,
       lineHeight = 13.sp,
-      letterSpacing = 0.7.sp,
+      letterSpacing = 0.65.sp,
     )
 }
 
@@ -248,7 +300,7 @@ fun spiderManTypography(): Typography =
   Typography(
     displayLarge =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Black,
         fontSize = 40.sp,
         lineHeight = 44.sp,
@@ -256,7 +308,7 @@ fun spiderManTypography(): Typography =
       ),
     displayMedium =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Black,
         fontSize = 32.sp,
         lineHeight = 36.sp,
@@ -264,7 +316,7 @@ fun spiderManTypography(): Typography =
       ),
     displaySmall =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Black,
         fontSize = 25.sp,
         lineHeight = 30.sp,
@@ -272,7 +324,7 @@ fun spiderManTypography(): Typography =
       ),
     headlineLarge =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Black,
         fontSize = 22.sp,
         lineHeight = 27.sp,
@@ -280,7 +332,7 @@ fun spiderManTypography(): Typography =
       ),
     headlineMedium =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 19.sp,
         lineHeight = 24.sp,
@@ -288,7 +340,7 @@ fun spiderManTypography(): Typography =
       ),
     headlineSmall =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 17.sp,
         lineHeight = 22.sp,
@@ -296,7 +348,7 @@ fun spiderManTypography(): Typography =
       ),
     titleLarge =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 19.sp,
         lineHeight = 24.sp,
@@ -304,7 +356,7 @@ fun spiderManTypography(): Typography =
       ),
     titleMedium =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
         lineHeight = 21.sp,
@@ -312,7 +364,7 @@ fun spiderManTypography(): Typography =
       ),
     titleSmall =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         lineHeight = 19.sp,
@@ -320,7 +372,7 @@ fun spiderManTypography(): Typography =
       ),
     bodyLarge =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
         lineHeight = 22.sp,
@@ -328,7 +380,7 @@ fun spiderManTypography(): Typography =
       ),
     bodyMedium =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -336,7 +388,7 @@ fun spiderManTypography(): Typography =
       ),
     bodySmall =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -344,7 +396,7 @@ fun spiderManTypography(): Typography =
       ),
     labelLarge =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -353,7 +405,7 @@ fun spiderManTypography(): Typography =
       ),
     labelMedium =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 11.sp,
         lineHeight = 15.sp,
@@ -362,7 +414,7 @@ fun spiderManTypography(): Typography =
       ),
     labelSmall =
       TextStyle(
-        fontFamily = NothingFonts.Sans,
+        fontFamily = SpiderManFonts.Sans,
         fontWeight = FontWeight.Black,
         fontSize = 10.sp,
         lineHeight = 13.sp,

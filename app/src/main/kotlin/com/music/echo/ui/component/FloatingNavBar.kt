@@ -141,6 +141,8 @@ fun AppFloatingNavBar(
 
   val accessoryContentColor =
     when {
+      isSpiderMan -> spider.textPrimary
+      isCyberpunk -> cyber.textPrimary
       isNothing -> tokens.textPrimary
       useGlass -> adaptiveTextColor
       pureBlack -> Color.White
@@ -188,14 +190,15 @@ fun AppFloatingNavBar(
       FloatingTabBarDefaults.colors(
         backgroundColor = backgroundColor,
         accessoryBackgroundColor =
-          if (isNothing) {
-            if (tokens.isDark) tokens.canvas else tokens.surface1
-          } else {
-            backgroundColor
+          when {
+            isSpiderMan -> spider.surface1
+            isCyberpunk -> cyber.surface1
+            isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
+            else -> backgroundColor
           },
       ),
     elevations =
-      if (isNothing) FloatingTabBarDefaults.elevations(0.dp, 0.dp)
+      if (isNothing || isCyberpunk || isSpiderMan) FloatingTabBarDefaults.elevations(0.dp, 0.dp)
       else FloatingTabBarDefaults.elevations(),
     // The tab content lambdas are captured once per contentKey, so anything they
     // close over (selection, colors, recognition callback/label) must be part of the
@@ -209,6 +212,8 @@ fun AppFloatingNavBar(
         onMusicRecognitionClick,
         musicRecognitionContentDescription,
         isNothing,
+        isCyberpunk,
+        isSpiderMan,
       ),
   ) {
     tabScreens.forEach { screen ->

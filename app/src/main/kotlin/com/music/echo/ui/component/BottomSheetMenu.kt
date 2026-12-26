@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 
 val LocalMenuState = compositionLocalOf { MenuState() }
 
@@ -129,14 +131,18 @@ fun BottomSheetMenu(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val resolvedBackground =
     when {
+      isSpiderMan -> spider.surface1
       isCyberpunk -> cyber.surface1
       isNothing -> tokens.surface1
       else -> background
     }
   val sheetShape =
     when {
+      isSpiderMan -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
       isCyberpunk -> CutCornerShape(topStart = 18.dp, topEnd = 18.dp)
       isNothing -> RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
       else -> BottomSheetDefaults.ExpandedShape
@@ -153,6 +159,7 @@ fun BottomSheetMenu(
     containerColor = resolvedBackground,
     contentColor =
       when {
+        isSpiderMan -> spider.textPrimary
         isCyberpunk -> cyber.textPrimary
         isNothing -> tokens.textPrimary
         else -> MaterialTheme.colorScheme.onSurface
@@ -165,6 +172,7 @@ fun BottomSheetMenu(
             .clip(RoundedCornerShape(2.dp))
             .background(
               when {
+                isSpiderMan -> spider.accentRed
                 isCyberpunk -> cyber.accentCyan.copy(alpha = 0.7f)
                 isNothing -> tokens.textMuted
                 else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)

@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
@@ -65,9 +67,13 @@ import echo.music.iad1tya.ui.component.ChipsRow
 import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.utils.onlinePlaylistIdFromUrl
 import echo.music.iad1tya.utils.onlinePlaylistRoute
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -234,12 +240,18 @@ fun LibraryScreen(navController: NavController) {
 
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spiderTokens = MaterialTheme.spiderMan
   CompositionLocalProvider(LocalPlayerAwareWindowInsets provides newInsets) {
     Box(
       modifier =
         Modifier.fillMaxSize()
           .then(
-            if (isNothing) Modifier.background(nothingTokens.canvas) else Modifier,
+            when {
+              isSpiderMan -> Modifier.background(spiderTokens.canvas)
+              isNothing -> Modifier.background(nothingTokens.canvas)
+              else -> Modifier
+            },
           ),
     ) {
       when (effectiveFilter) {
@@ -292,11 +304,35 @@ fun LibraryScreen(navController: NavController) {
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
           androidx.compose.material3.FloatingActionButton(
             onClick = { showFabMenu = true },
-            shape = if (isNothing) CircleShape else RoundedCornerShape(16.dp),
+            shape = if (isNothing || isSpiderMan) CircleShape else RoundedCornerShape(16.dp),
             containerColor =
-              if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+              when {
+                isSpiderMan -> spiderTokens.accentRed
+                isNothing -> nothingTokens.textPrimary
+                else -> MaterialTheme.colorScheme.onSurface
+              },
             contentColor =
-              if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.surface,
+              when {
+                isSpiderMan -> Color.White
+                isNothing -> nothingTokens.canvas
+                else -> MaterialTheme.colorScheme.surface
+              },
+            elevation =
+              if (isSpiderMan || isNothing)
+                androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+              else androidx.compose.material3.FloatingActionButtonDefaults.elevation(),
+            modifier =
+              if (isSpiderMan)
+                Modifier.spiderManComicBorder(
+                  shape = CircleShape,
+                  highlighted = true,
+                  offsetDp = 2.5.dp,
+                  strokeWidthDp = 1.8.dp,
+                  shadowColorOverride =
+                    if (spiderTokens.isDark) spiderTokens.accentCyan else spiderTokens.inkBorder,
+                  outlineColorOverride = spiderTokens.inkBorder,
+                )
+              else Modifier,
           ) {
             Icon(painter = painterResource(R.drawable.add), contentDescription = "Add")
           }
@@ -310,8 +346,11 @@ fun LibraryScreen(navController: NavController) {
     androidx.compose.material3.ModalBottomSheet(
       onDismissRequest = { showFabMenu = false },
       containerColor =
-        if (isNothing) nothingTokens.surface1
-        else androidx.compose.material3.BottomSheetDefaults.ContainerColor,
+        when {
+          isSpiderMan -> spiderTokens.surface1
+          isNothing -> nothingTokens.surface1
+          else -> androidx.compose.material3.BottomSheetDefaults.ContainerColor
+        },
       sheetState =
         @kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
         androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -515,24 +554,45 @@ private fun LibrarySourceTabs(
 
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spiderTokens = MaterialTheme.spiderMan
   Box(
     modifier =
       modifier
         .fillMaxWidth()
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-        .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 4.dp),
+        .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 6.dp),
   ) {
     androidx.compose.material3.Surface(
       shape = CircleShape,
-      color = if (isNothing) nothingTokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
+      color =
+        when {
+          isSpiderMan -> spiderTokens.surface1
+          isNothing -> nothingTokens.surface1
+          else -> MaterialTheme.colorScheme.surfaceContainer
+        },
       border =
-        BorderStroke(
-          1.dp,
-          if (isNothing) nothingTokens.border
-          else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-        ),
-      tonalElevation = if (isNothing) 0.dp else 1.dp,
-      modifier = Modifier.fillMaxWidth().height(44.dp),
+        if (isSpiderMan) null
+        else
+          BorderStroke(
+            1.dp,
+            if (isNothing) nothingTokens.border
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+          ),
+      tonalElevation = if (isNothing || isSpiderMan) 0.dp else 1.dp,
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(44.dp)
+          .then(
+            if (isSpiderMan)
+              Modifier.spiderManComicBorder(
+                shape = CircleShape,
+                highlighted = false,
+                offsetDp = 2.dp,
+                strokeWidthDp = 1.6.dp,
+              )
+            else Modifier,
+          ),
     ) {
       BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val totalWidth = maxWidth
@@ -547,8 +607,11 @@ private fun LibrarySourceTabs(
               .padding(3.dp)
               .clip(CircleShape)
               .background(
-                if (isNothing) nothingTokens.textPrimary
-                else MaterialTheme.colorScheme.primaryContainer,
+                when {
+                  isSpiderMan -> spiderTokens.accentRed
+                  isNothing -> nothingTokens.textPrimary
+                  else -> MaterialTheme.colorScheme.primaryContainer
+                },
               ),
         )
 
@@ -586,11 +649,21 @@ private fun LibrarySourceTabItem(
 ) {
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spiderTokens = MaterialTheme.spiderMan
   val clamped = selectionFraction.coerceIn(0f, 1f)
   val activeColor =
-    if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.onPrimaryContainer
+    when {
+      isSpiderMan -> Color.White
+      isNothing -> nothingTokens.canvas
+      else -> MaterialTheme.colorScheme.onPrimaryContainer
+    }
   val inactiveColor =
-    if (isNothing) nothingTokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+    when {
+      isSpiderMan -> spiderTokens.textSecondary
+      isNothing -> nothingTokens.textSecondary
+      else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
   val contentColor = lerp(inactiveColor, activeColor, clamped)
   val isSelected = clamped > 0.5f
 
@@ -610,9 +683,14 @@ private fun LibrarySourceTabItem(
       )
       androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(6.dp))
       Text(
-        text = if (isNothing) label.uppercase() else label,
-        style = if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
-        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+        text = if (isNothing || isSpiderMan) label.uppercase() else label,
+        style =
+          when {
+            isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
+            isNothing -> NothingTextStyles.monoBadge
+            else -> MaterialTheme.typography.labelLarge
+          },
+        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
         color = contentColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

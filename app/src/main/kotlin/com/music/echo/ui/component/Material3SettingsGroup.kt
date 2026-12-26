@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
@@ -207,6 +208,8 @@ private fun Material3SettingsItemRow(
   compact: Boolean = false,
   scrollState: ScrollState? = null,
 ) {
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   Row(
     modifier =
       Modifier.fillMaxWidth()
@@ -243,15 +246,25 @@ private fun Material3SettingsItemRow(
           contentAlignment = Alignment.Center,
         ) {
           if (item.showBadge) {
-            BadgedBox(badge = { Badge(containerColor = MaterialTheme.colorScheme.error) }) {
+            BadgedBox(
+              badge = {
+                Badge(
+                  containerColor =
+                    if (isSpiderMan) spider.accentRed else MaterialTheme.colorScheme.error,
+                )
+              },
+            ) {
               if (item.tintIcon) {
                 Icon(
                   painter = icon,
                   contentDescription = null,
                   tint =
-                    if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    else if (item.isHighlighted) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    when {
+                      !item.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                      isSpiderMan -> spider.accentRed
+                      item.isHighlighted -> MaterialTheme.colorScheme.onSurface
+                      else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    },
                   modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
               } else {
@@ -269,9 +282,13 @@ private fun Material3SettingsItemRow(
                 painter = icon,
                 contentDescription = null,
                 tint =
-                  if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                  else if (item.isHighlighted) MaterialTheme.colorScheme.onSurface
-                  else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                  when {
+                    !item.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    isSpiderMan && item.isHighlighted -> spider.accentRed
+                    isSpiderMan -> spider.textPrimary
+                    item.isHighlighted -> MaterialTheme.colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                  },
                 modifier = Modifier.size(if (compact) 20.dp else 24.dp),
               )
             } else {
@@ -290,11 +307,16 @@ private fun Material3SettingsItemRow(
 
     Column(modifier = Modifier.weight(1f)) {
       ProvideTextStyle(
-        MaterialTheme.typography.titleMedium.copy(
-          color =
-            if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            else MaterialTheme.colorScheme.onSurface,
-        ),
+        (if (isSpiderMan) SpiderManTextStyles.trackTitle else MaterialTheme.typography.titleMedium)
+          .copy(
+            color =
+              when {
+                !item.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                isSpiderMan && item.isHighlighted -> spider.accentRed
+                isSpiderMan -> spider.textPrimary
+                else -> MaterialTheme.colorScheme.onSurface
+              },
+          ),
       ) {
         item.title()
       }
@@ -302,11 +324,15 @@ private fun Material3SettingsItemRow(
       item.description?.let { desc ->
         Spacer(modifier = Modifier.height(2.dp))
         ProvideTextStyle(
-          MaterialTheme.typography.bodyMedium.copy(
-            color =
-              if (!item.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-              else MaterialTheme.colorScheme.onSurfaceVariant,
-          ),
+          (if (isSpiderMan) SpiderManTextStyles.body else MaterialTheme.typography.bodyMedium)
+            .copy(
+              color =
+                when {
+                  !item.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                  isSpiderMan -> spider.textSecondary
+                  else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            ),
         ) {
           desc()
         }

@@ -158,10 +158,17 @@ import echo.music.iad1tya.ui.menu.YouTubeAlbumMenu
 import echo.music.iad1tya.ui.menu.YouTubeArtistMenu
 import echo.music.iad1tya.ui.menu.YouTubePlaylistMenu
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
+import echo.music.iad1tya.ui.component.SpiderManStatusPill
+import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.utils.SnapLayoutInfoProvider
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -225,22 +232,54 @@ fun CommunityPlaylistCard(
   val scope = rememberCoroutineScope()
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val isDark = if (isNothing) tokens.isDark else isSystemInDarkTheme()
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
+  val isDark =
+    when {
+      isSpiderMan -> spider.isDark
+      isCyberpunk -> cyber.isDark
+      isNothing -> tokens.isDark
+      else -> isSystemInDarkTheme()
+    }
   val containerColor =
     when {
+      isSpiderMan -> spider.surface1
+      isCyberpunk -> cyber.surface1
       isNothing -> tokens.surface1
       isDark -> MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
       else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    }
+  val cardShape =
+    when {
+      isSpiderMan -> spider.cardShape
+      isCyberpunk -> cyber.cardShape
+      isNothing -> RoundedCornerShape(tokens.cardRadius)
+      else -> RoundedCornerShape(28.dp)
     }
 
   val dbPlaylist by database.playlistByBrowseId(item.playlist.id).collectAsState(initial = null)
   val isBookmarked = dbPlaylist?.playlist?.bookmarkedAt != null
 
   Card(
-    modifier = modifier.width(320.dp).height(420.dp),
+    modifier =
+      modifier
+        .width(320.dp)
+        .height(420.dp)
+        .then(
+          if (isSpiderMan) Modifier.spiderManComicBorder(shape = cardShape, offsetDp = 3.dp)
+          else Modifier,
+        ),
     colors = CardDefaults.cardColors(containerColor = containerColor),
-    shape = RoundedCornerShape(if (isNothing) tokens.cardRadius else 28.dp),
-    border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+    shape = cardShape,
+    border =
+      when {
+        isSpiderMan -> null
+        isCyberpunk -> BorderStroke(1.dp, cyber.glowBorder)
+        isNothing -> BorderStroke(1.dp, tokens.border)
+        else -> null
+      },
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     onClick = onClick,
   ) {
@@ -876,14 +915,36 @@ fun HomeScreen(
             leading = {
               val isNothing = MaterialTheme.isNothingTheme
               val tokens = MaterialTheme.nothing
+              val isCyberpunk = MaterialTheme.isCyberpunkTheme
+              val cyber = MaterialTheme.cyberpunk
+              val isSpiderMan = MaterialTheme.isSpiderManTheme
+              val spider = MaterialTheme.spiderMan
               Box(
                 contentAlignment = Alignment.Center,
                 modifier =
-                  Modifier.size(32.dp)
+                  Modifier.size(34.dp)
+                    .then(
+                      when {
+                        isSpiderMan ->
+                          Modifier.spiderManComicBorder(
+                            shape = CircleShape,
+                            highlighted = false,
+                            offsetDp = 2.dp,
+                            strokeWidthDp = 1.6.dp,
+                          )
+                        isCyberpunk ->
+                          Modifier.border(1.dp, cyber.glowBorder, CircleShape)
+                        else -> Modifier
+                      },
+                    )
                     .clip(CircleShape)
                     .background(
-                      if (isNothing) tokens.surface1
-                      else MaterialTheme.colorScheme.surfaceContainer,
+                      when {
+                        isSpiderMan -> spider.surface1
+                        isCyberpunk -> cyber.surface1
+                        isNothing -> tokens.surface1
+                        else -> MaterialTheme.colorScheme.surfaceContainer
+                      },
                     )
                     .then(
                       if (isNothing) Modifier.border(1.dp, tokens.border, CircleShape)
@@ -892,13 +953,27 @@ fun HomeScreen(
                     .clickable(enabled = !isRandomizing, onClick = surpriseMe),
               ) {
                 if (isRandomizing) {
-                  CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                  CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color =
+                      when {
+                        isSpiderMan -> spider.accentRed
+                        isCyberpunk -> cyber.accentCyan
+                        else -> MaterialTheme.colorScheme.primary
+                      },
+                  )
                 } else {
                   Icon(
                     painter = painterResource(R.drawable.shuffle),
                     contentDescription = stringResource(R.string.home_surprise_me),
                     tint =
-                      if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+                      when {
+                        isSpiderMan -> spider.accentRed
+                        isCyberpunk -> cyber.accentCyan
+                        isNothing -> tokens.textPrimary
+                        else -> MaterialTheme.colorScheme.onSurface
+                      },
                     modifier = Modifier.size(18.dp),
                   )
                 }
@@ -1066,18 +1141,39 @@ fun HomeScreen(
 
                       val isNothing = MaterialTheme.isNothingTheme
                       val tokens = MaterialTheme.nothing
-                      val heroShape = RoundedCornerShape(if (isNothing) 22.dp else 28.dp)
+                      val isCyberpunk = MaterialTheme.isCyberpunkTheme
+                      val cyber = MaterialTheme.cyberpunk
+                      val isSpiderMan = MaterialTheme.isSpiderManTheme
+                      val spider = MaterialTheme.spiderMan
+                      val heroShape =
+                        when {
+                          isSpiderMan -> spider.cardShape
+                          isCyberpunk -> cyber.cardShape
+                          isNothing -> RoundedCornerShape(22.dp)
+                          else -> RoundedCornerShape(28.dp)
+                        }
                       Box(
                         modifier =
                           Modifier.fillMaxSize()
-                            .maskClip(if (isNothing) heroShape else MaterialTheme.shapes.extraLarge)
+                            .maskClip(
+                              if (isNothing || isCyberpunk || isSpiderMan) heroShape
+                              else MaterialTheme.shapes.extraLarge,
+                            )
                             .maskBorder(
                               BorderStroke(
-                                1.dp,
-                                if (isNothing) tokens.border
-                                else MaterialTheme.colorScheme.outlineVariant,
+                                width = if (isSpiderMan) 2.dp else 1.dp,
+                                color =
+                                  when {
+                                    isSpiderMan && isActive -> spider.accentRed
+                                    isSpiderMan -> spider.inkBorder
+                                    isCyberpunk && isActive -> cyber.accentCyan
+                                    isCyberpunk -> cyber.glowBorder
+                                    isNothing -> tokens.border
+                                    else -> MaterialTheme.colorScheme.outlineVariant
+                                  },
                               ),
-                              if (isNothing) heroShape else MaterialTheme.shapes.extraLarge,
+                              if (isNothing || isCyberpunk || isSpiderMan) heroShape
+                              else MaterialTheme.shapes.extraLarge,
                             )
                             .focusable()
                             .combinedClickable(
@@ -1143,43 +1239,55 @@ fun HomeScreen(
                         )
 
                         if (isActive && isPlaying) {
-                          if (isNothing) {
-                            NothingStatusPill(
-                              text = "PLAYING",
-                              showRedDot = true,
-                              containerColor = Color.Black.copy(alpha = 0.85f),
-                              borderColor = NothingRed,
-                              contentColor = Color.White,
-                              modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-                            )
-                          } else {
-                            Box(
-                              modifier =
-                                Modifier.align(Alignment.TopEnd)
-                                  .padding(12.dp)
-                                  .size(32.dp)
-                                  .background(MaterialTheme.colorScheme.onSurface, CircleShape),
-                              contentAlignment = Alignment.Center,
-                            ) {
-                              Icon(
-                                painter = painterResource(R.drawable.volume_up),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(18.dp),
+                          when {
+                            isSpiderMan ->
+                              SpiderManStatusPill(
+                                text = "PLAYING",
+                                accentColor = spider.accentRed,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
                               )
-                            }
+                            isNothing ->
+                              NothingStatusPill(
+                                text = "PLAYING",
+                                showRedDot = true,
+                                containerColor = Color.Black.copy(alpha = 0.85f),
+                                borderColor = NothingRed,
+                                contentColor = Color.White,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                              )
+                            else ->
+                              Box(
+                                modifier =
+                                  Modifier.align(Alignment.TopEnd)
+                                    .padding(12.dp)
+                                    .size(32.dp)
+                                    .background(MaterialTheme.colorScheme.onSurface, CircleShape),
+                                contentAlignment = Alignment.Center,
+                              ) {
+                                Icon(
+                                  painter = painterResource(R.drawable.volume_up),
+                                  contentDescription = null,
+                                  tint = MaterialTheme.colorScheme.onPrimary,
+                                  modifier = Modifier.size(18.dp),
+                                )
+                              }
                           }
                         }
 
                         Column(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
                           Text(
-                            text = if (isNothing) song.title.uppercase() else song.title,
+                            text =
+                              if (isNothing || isCyberpunk || isSpiderMan) song.title.uppercase()
+                              else song.title,
                             style =
-                              if (isNothing) NothingTextStyles.screenTitle.copy(fontSize = 18.sp)
-                              else
-                                MaterialTheme.typography.titleLarge.copy(
-                                  fontWeight = FontWeight.Bold,
-                                ),
+                              when {
+                                isSpiderMan -> SpiderManTextStyles.screenTitle.copy(fontSize = 18.sp)
+                                isNothing -> NothingTextStyles.screenTitle.copy(fontSize = 18.sp)
+                                else ->
+                                  MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                  )
+                              },
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1187,8 +1295,11 @@ fun HomeScreen(
                           Text(
                             text = song.artists.joinToString { it.name },
                             style =
-                              if (isNothing) NothingTextStyles.body
-                              else MaterialTheme.typography.titleMedium,
+                              when {
+                                isSpiderMan -> SpiderManTextStyles.body
+                                isNothing -> NothingTextStyles.body
+                                else -> MaterialTheme.typography.titleMedium
+                              },
                             color = Color.White.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

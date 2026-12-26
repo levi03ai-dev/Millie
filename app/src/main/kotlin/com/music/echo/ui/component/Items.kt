@@ -108,12 +108,16 @@ import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.playback.queues.LocalAlbumRadio
 import echo.music.iad1tya.ui.component.cyberpunkNeonBorder
+import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.utils.joinByBullet
 import echo.music.iad1tya.utils.makeTimeString
@@ -158,8 +162,12 @@ inline fun ListItem(
   val nothingTokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
+  val isHighlighted = isActive || (isSelected == true && drawHighlight)
   val effectiveShape =
     when {
+      isSpiderMan && shape == RectangleShape -> RoundedCornerShape(16.dp)
       isCyberpunk && shape == RectangleShape -> cyber.cardShape
       isNothing && shape == RectangleShape -> RoundedCornerShape(14.dp)
       else -> shape
@@ -170,24 +178,26 @@ inline fun ListItem(
       Modifier.padding(vertical = verticalPadding)
         .padding(horizontal = horizontalPadding)
         .then(
-          if (isCyberpunk && (isActive || (isSelected == true && drawHighlight))) {
-            Modifier.cyberpunkNeonBorder(effectiveShape, highlighted = true)
-          } else {
-            Modifier
-          }
+          when {
+            isSpiderMan && isHighlighted ->
+              Modifier.spiderManComicBorder(
+                shape = effectiveShape,
+                highlighted = true,
+                offsetDp = 2.dp,
+                strokeWidthDp = 1.6.dp,
+              )
+            isCyberpunk && isHighlighted ->
+              Modifier.cyberpunkNeonBorder(effectiveShape, highlighted = true)
+            else -> Modifier
+          },
         )
         .clip(effectiveShape)
         .background(
           color =
             when {
-              isCyberpunk ->
-                if (isActive || (isSelected == true && drawHighlight)) cyber.surface2
-                else color
-              isNothing ->
-                when {
-                  isActive || (isSelected == true && drawHighlight) -> nothingTokens.surface2
-                  else -> color
-                }
+              isSpiderMan -> if (isHighlighted) spider.surface2 else color
+              isCyberpunk -> if (isHighlighted) cyber.surface2 else color
+              isNothing -> if (isHighlighted) nothingTokens.surface2 else color
               else ->
                 when {
                   isActive -> MaterialTheme.colorScheme.secondaryContainer
@@ -198,7 +208,7 @@ inline fun ListItem(
             },
         )
         .then(
-          if (isNothing && !isCyberpunk && (isActive || (isSelected == true && drawHighlight))) {
+          if (isNothing && !isCyberpunk && !isSpiderMan && isHighlighted) {
             Modifier.border(
               1.dp,
               if (isSelected == true) NothingRed else nothingTokens.border,
@@ -242,9 +252,18 @@ inline fun ListItem(
       Text(
         text = title,
         style =
-          if (isNothing) NothingTextStyles.trackTitle.copy(fontSize = 15.sp)
-          else MaterialTheme.typography.bodyMedium,
-        color = if (isNothing) nothingTokens.textPrimary else LocalContentColor.current,
+          when {
+            isSpiderMan -> SpiderManTextStyles.trackTitle.copy(fontSize = 15.sp)
+            isNothing -> NothingTextStyles.trackTitle.copy(fontSize = 15.sp)
+            else -> MaterialTheme.typography.bodyMedium
+          },
+        color =
+          when {
+            isSpiderMan && isActive -> spider.accentRed
+            isSpiderMan -> spider.textPrimary
+            isNothing -> nothingTokens.textPrimary
+            else -> LocalContentColor.current
+          },
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -1593,9 +1612,15 @@ fun PlaylistThumbnail(
 ) {
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spiderTokens = MaterialTheme.spiderMan
   val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
   val borderModifier =
-    if (isNothing) Modifier.border(1.dp, nothingTokens.border, shape) else Modifier
+    when {
+      isSpiderMan -> Modifier.border(1.5.dp, spiderTokens.inkBorder, shape)
+      isNothing -> Modifier.border(1.dp, nothingTokens.border, shape)
+      else -> Modifier
+    }
 
   when (thumbnails.size) {
     0 ->
@@ -1605,7 +1630,11 @@ fun PlaylistThumbnail(
           Modifier.size(size)
             .clip(shape)
             .background(
-              if (isNothing) nothingTokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
+              when {
+                isSpiderMan -> spiderTokens.surface1
+                isNothing -> nothingTokens.surface1
+                else -> MaterialTheme.colorScheme.surfaceContainer
+              },
             )
             .then(borderModifier),
       ) {

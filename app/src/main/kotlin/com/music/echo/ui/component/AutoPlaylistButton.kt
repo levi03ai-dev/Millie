@@ -25,10 +25,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 
 @Composable
 fun AutoPlaylistButton(
@@ -42,28 +45,50 @@ fun AutoPlaylistButton(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
-  val buttonShape = if (isCyberpunk) cyber.pillShape else CircleShape
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
+  val buttonShape =
+    when {
+      isSpiderMan -> CircleShape
+      isCyberpunk -> cyber.pillShape
+      else -> CircleShape
+    }
   Surface(
     shape = buttonShape,
     color =
       when {
+        isSpiderMan -> spider.surface1
         isCyberpunk -> cyber.surface1
         isNothing -> tokens.surface1
         else -> MaterialTheme.colorScheme.surfaceContainer
       },
     border =
-      BorderStroke(
-        1.dp,
-        when {
-          isCyberpunk -> cyber.glowBorder
-          isNothing -> tokens.border
-          else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-        },
-      ),
+      if (isSpiderMan) null
+      else
+        BorderStroke(
+          1.dp,
+          when {
+            isCyberpunk -> cyber.glowBorder
+            isNothing -> tokens.border
+            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+          },
+        ),
     modifier =
       modifier
         .defaultMinSize(minHeight = 48.dp)
-        .then(if (isCyberpunk) Modifier.cyberpunkNeonBorder(buttonShape) else Modifier)
+        .then(
+          when {
+            isSpiderMan ->
+              Modifier.spiderManComicBorder(
+                shape = buttonShape,
+                highlighted = false,
+                offsetDp = 2.dp,
+                strokeWidthDp = 1.6.dp,
+              )
+            isCyberpunk -> Modifier.cyberpunkNeonBorder(buttonShape)
+            else -> Modifier
+          },
+        )
         .clip(buttonShape)
         .clickable(onClick = onClick),
   ) {
@@ -74,21 +99,28 @@ fun AutoPlaylistButton(
       Icon(
         painter = painterResource(id = icon),
         contentDescription = null,
-        tint = if (isCyberpunk) cyber.accentCyan else iconTint,
+        tint =
+          when {
+            isSpiderMan -> spider.accentRed
+            isCyberpunk -> cyber.accentCyan
+            else -> iconTint
+          },
         modifier = Modifier.size(20.dp),
       )
       Spacer(modifier = Modifier.width(8.dp))
       Text(
-        text = if (isNothing || isCyberpunk) title.uppercase() else title,
+        text = if (isNothing || isCyberpunk || isSpiderMan) title.uppercase() else title,
         style =
           when {
+            isSpiderMan -> SpiderManTextStyles.badge
             isCyberpunk -> CyberpunkTextStyles.monoBadge
             isNothing -> NothingTextStyles.monoBadge
             else -> MaterialTheme.typography.bodyMedium
           },
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = if (isSpiderMan) FontWeight.Black else FontWeight.SemiBold,
         color =
           when {
+            isSpiderMan -> spider.textPrimary
             isCyberpunk -> cyber.textPrimary
             isNothing -> tokens.textPrimary
             else -> MaterialTheme.colorScheme.onSurface

@@ -49,10 +49,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import kotlinx.coroutines.delay
 
 @Composable
@@ -69,31 +72,43 @@ fun DefaultDialog(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
+  val dialogShape =
+    when {
+      isSpiderMan -> spider.cardShape
+      isCyberpunk -> cyber.cardShape
+      isNothing -> RoundedCornerShape(24.dp)
+      else -> AlertDialogDefaults.shape
+    }
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
-      modifier = Modifier.padding(24.dp),
-      shape =
-        when {
-          isCyberpunk -> cyber.cardShape
-          isNothing -> RoundedCornerShape(24.dp)
-          else -> AlertDialogDefaults.shape
-        },
+      modifier =
+        Modifier.padding(24.dp)
+          .then(
+            if (isSpiderMan) Modifier.spiderManComicBorder(shape = dialogShape, offsetDp = 3.dp)
+            else Modifier,
+          ),
+      shape = dialogShape,
       color =
         when {
+          isSpiderMan -> spider.surface1
           isCyberpunk -> cyber.surface1
           isNothing -> tokens.surface1
           else -> AlertDialogDefaults.containerColor
         },
       border =
         when {
+          isSpiderMan -> null
           isCyberpunk -> BorderStroke(1.dp, cyber.glowBorder)
           isNothing -> BorderStroke(1.dp, tokens.border)
           else -> null
         },
-      tonalElevation = if (isNothing || isCyberpunk) 0.dp else AlertDialogDefaults.TonalElevation,
+      tonalElevation =
+        if (isNothing || isCyberpunk || isSpiderMan) 0.dp else AlertDialogDefaults.TonalElevation,
       shadowElevation = 0.dp,
     ) {
       Column(horizontalAlignment = horizontalAlignment, modifier = modifier.padding(24.dp)) {
@@ -101,6 +116,7 @@ fun DefaultDialog(
           CompositionLocalProvider(
             LocalContentColor provides
               when {
+                isSpiderMan -> spider.accentRed
                 isCyberpunk -> cyber.accentCyan
                 isNothing -> tokens.textPrimary
                 else -> AlertDialogDefaults.iconContentColor
@@ -115,13 +131,14 @@ fun DefaultDialog(
           CompositionLocalProvider(
             LocalContentColor provides
               when {
+                isSpiderMan -> spider.textPrimary
                 isCyberpunk -> cyber.textPrimary
                 isNothing -> tokens.textPrimary
                 else -> AlertDialogDefaults.titleContentColor
               },
           ) {
             ProvideTextStyle(
-              if (isNothing) MaterialTheme.typography.headlineSmall
+              if (isSpiderMan) SpiderManTextStyles.screenTitle
               else MaterialTheme.typography.headlineSmall,
             ) {
               Box(

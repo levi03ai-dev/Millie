@@ -448,8 +448,19 @@ fun SettingsScreen(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 16.dp),
       ) {
-        Box(modifier = Modifier.size(width = 4.dp, height = 24.dp).background(spider.accentRed))
-        Box(modifier = Modifier.size(width = 2.dp, height = 24.dp).background(spider.accentCyan))
+        Box(
+          modifier =
+            Modifier.size(12.dp)
+              .spiderManComicBorder(
+                shape = CircleShape,
+                highlighted = true,
+                offsetDp = 1.5.dp,
+                strokeWidthDp = 1.4.dp,
+                shadowColorOverride = if (spider.isDark) spider.accentCyan else spider.inkBorder,
+              )
+              .clip(CircleShape)
+              .background(spider.accentRed),
+        )
         Text(
           text = stringResource(R.string.settings).uppercase(),
           style = SpiderManTextStyles.displayHeader,
@@ -519,6 +530,12 @@ fun SettingsScreen(
         Icon(
           imageVector = Icons.Rounded.Search,
           contentDescription = stringResource(R.string.search),
+          tint =
+            when {
+              isSpiderMan -> spider.accentRed
+              isCyberpunk -> cyber.accentCyan
+              else -> androidx.compose.material3.LocalContentColor.current
+            },
         )
       },
       trailingIcon = {
@@ -560,7 +577,8 @@ fun SettingsScreen(
           .padding(start = 4.dp, end = 4.dp, bottom = 12.dp)
           .then(
             when {
-              isSpiderMan -> Modifier.spiderManGlitchBorder(spider.cardShape, highlighted = true)
+              isSpiderMan ->
+                Modifier.spiderManGlitchBorder(spider.cardShape, highlighted = true, offsetDp = 2.5.dp)
               isCyberpunk -> Modifier.cyberpunkNeonBorder(cyber.cardShape, highlighted = true)
               isNothing -> Modifier.border(1.dp, tokens.border, CircleShape)
               else -> Modifier
@@ -573,8 +591,8 @@ fun SettingsScreen(
         modifier =
           Modifier.fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isSpiderMan) 10.dp else 8.dp),
       ) {
         SettingsCategory.entries.forEach { category ->
           val isSelected = selectedCategory == category
@@ -583,23 +601,41 @@ fun SettingsScreen(
             onClick = { selectedCategory = category },
             shape =
               when {
-                isSpiderMan -> spider.pillShape
+                isSpiderMan -> CircleShape
                 isCyberpunk -> cyber.pillShape
                 isNothing -> CircleShape
                 else -> FilterChipDefaults.shape
               },
             border =
               when {
-                isSpiderMan ->
-                  BorderStroke(1.dp, if (isSelected) spider.accentRed else spider.border)
+                isSpiderMan -> null
                 isCyberpunk ->
                   BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
                 isNothing ->
                   BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
                 else -> FilterChipDefaults.filterChipBorder(enabled = true, selected = isSelected)
               },
+            leadingIcon =
+              if (isSpiderMan && isSelected) {
+                {
+                  Box(
+                    modifier =
+                      Modifier.size(7.dp)
+                        .clip(CircleShape)
+                        .background(spider.accentCyan),
+                  )
+                }
+              } else null,
             colors =
               when {
+                isSpiderMan ->
+                  FilterChipDefaults.filterChipColors(
+                    containerColor = spider.surface1,
+                    labelColor = spider.textPrimary,
+                    selectedContainerColor = spider.accentRed,
+                    selectedLabelColor = Color.White,
+                    selectedLeadingIconColor = spider.accentCyan,
+                  )
                 isCyberpunk ->
                   FilterChipDefaults.filterChipColors(
                     containerColor = cyber.surface1,
@@ -615,6 +651,16 @@ fun SettingsScreen(
                     selectedLabelColor = tokens.canvas,
                   )
                 else -> FilterChipDefaults.filterChipColors()
+              },
+            modifier =
+              if (isSpiderMan) {
+                Modifier.spiderManGlitchBorder(
+                  shape = CircleShape,
+                  highlighted = isSelected,
+                  offsetDp = if (isSelected) 2.5.dp else 1.5.dp,
+                )
+              } else {
+                Modifier
               },
             label = {
               Text(
@@ -757,10 +803,23 @@ fun SettingsScreen(
       ) {
         Text(
           text =
-            if (isNothing) stringResource(R.string.settings).uppercase()
+            if (isNothing || isCyberpunk || isSpiderMan)
+              stringResource(R.string.settings).uppercase()
             else stringResource(R.string.settings),
           style =
-            if (isNothing) NothingTextStyles.screenTitle else MaterialTheme.typography.titleLarge,
+            when {
+              isSpiderMan -> SpiderManTextStyles.screenTitle
+              isCyberpunk -> CyberpunkTextStyles.screenTitle
+              isNothing -> NothingTextStyles.screenTitle
+              else -> MaterialTheme.typography.titleLarge
+            },
+          color =
+            when {
+              isSpiderMan -> spider.textPrimary
+              isCyberpunk -> cyber.textPrimary
+              isNothing -> tokens.textPrimary
+              else -> androidx.compose.material3.LocalContentColor.current
+            },
         )
       }
     },
@@ -769,17 +828,37 @@ fun SettingsScreen(
         onClick = { navController.navigateUp() },
         onLongClick = navController::backToMain,
       ) {
-        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+        Icon(
+          painterResource(R.drawable.arrow_back),
+          contentDescription = null,
+          tint =
+            when {
+              isSpiderMan -> spider.textPrimary
+              isCyberpunk -> cyber.accentCyan
+              isNothing -> tokens.textPrimary
+              else -> androidx.compose.material3.LocalContentColor.current
+            },
+        )
       }
     },
     colors =
-      if (isNothing) {
-        TopAppBarDefaults.topAppBarColors(
-          containerColor = tokens.canvas,
-          scrolledContainerColor = tokens.canvas,
-        )
-      } else {
-        TopAppBarDefaults.topAppBarColors()
+      when {
+        isSpiderMan ->
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = spider.canvas,
+            scrolledContainerColor = spider.canvas,
+          )
+        isCyberpunk ->
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = cyber.canvas,
+            scrolledContainerColor = cyber.canvas,
+          )
+        isNothing ->
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = tokens.canvas,
+            scrolledContainerColor = tokens.canvas,
+          )
+        else -> TopAppBarDefaults.topAppBarColors()
       },
     scrollBehavior = scrollBehavior,
   )

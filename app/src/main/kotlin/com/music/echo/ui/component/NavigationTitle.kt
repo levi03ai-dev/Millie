@@ -156,40 +156,70 @@ fun NavigationTitle(
 
     // A round play button instead of a "Play all" pill on every section: the titles stay light.
     onPlayAllClick?.let { playAllClick ->
-      if (isNothing) {
-        Surface(
-          onClick = playAllClick,
-          shape = CircleShape,
-          color = tokens.surface2,
-          contentColor = tokens.textPrimary,
-          border = BorderStroke(1.dp, tokens.border),
-          tonalElevation = 0.dp,
-          shadowElevation = 0.dp,
-          modifier = Modifier.size(36.dp),
-        ) {
-          Box(contentAlignment = Alignment.Center) {
+      when {
+        isSpiderMan -> {
+          Surface(
+            onClick = playAllClick,
+            shape = CircleShape,
+            color = spider.accentRed,
+            contentColor = androidx.compose.ui.graphics.Color.White,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier =
+              Modifier.size(36.dp).spiderManComicBorder(
+                shape = CircleShape,
+                highlighted = true,
+                offsetDp = 2.dp,
+                strokeWidthDp = 1.6.dp,
+                shadowColorOverride = if (spider.isDark) spider.accentCyan else spider.inkBorder,
+                outlineColorOverride = if (spider.isDark) spider.inkBorder else spider.inkBorder,
+              ),
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              Icon(
+                painter = painterResource(R.drawable.play),
+                contentDescription = stringResource(R.string.play_all),
+                modifier = Modifier.size(18.dp),
+              )
+            }
+          }
+        }
+        isNothing -> {
+          Surface(
+            onClick = playAllClick,
+            shape = CircleShape,
+            color = tokens.surface2,
+            contentColor = tokens.textPrimary,
+            border = BorderStroke(1.dp, tokens.border),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = Modifier.size(36.dp),
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              Icon(
+                painter = painterResource(R.drawable.play),
+                contentDescription = stringResource(R.string.play_all),
+                modifier = Modifier.size(18.dp),
+              )
+            }
+          }
+        }
+        else -> {
+          androidx.compose.material3.FilledIconButton(
+            onClick = playAllClick,
+            colors =
+              androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+              ),
+            modifier = Modifier.size(36.dp),
+          ) {
             Icon(
               painter = painterResource(R.drawable.play),
               contentDescription = stringResource(R.string.play_all),
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(20.dp),
             )
           }
-        }
-      } else {
-        androidx.compose.material3.FilledIconButton(
-          onClick = playAllClick,
-          colors =
-            androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-              contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-          modifier = Modifier.size(36.dp),
-        ) {
-          Icon(
-            painter = painterResource(R.drawable.play),
-            contentDescription = stringResource(R.string.play_all),
-            modifier = Modifier.size(20.dp),
-          )
         }
       }
     }
@@ -198,7 +228,13 @@ fun NavigationTitle(
       Icon(
         painter = painterResource(R.drawable.arrow_forward),
         contentDescription = null,
-        tint = if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+        tint =
+          when {
+            isSpiderMan -> spider.accentRed
+            isCyberpunk -> cyber.accentCyan
+            isNothing -> tokens.textSecondary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+          },
       )
     }
   }

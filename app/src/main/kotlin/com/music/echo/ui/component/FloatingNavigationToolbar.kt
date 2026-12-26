@@ -472,12 +472,33 @@ fun FloatingToolbarOverflowMenuButton(
     if (showSheet) {
       val isNothingSheet = MaterialTheme.isNothingTheme
       val sheetTokens = MaterialTheme.nothing
+      val isSpiderManSheet = MaterialTheme.isSpiderManTheme
+      val sheetSpider = MaterialTheme.spiderMan
+      val isCyberpunkSheet = MaterialTheme.isCyberpunkTheme
+      val sheetCyber = MaterialTheme.cyberpunk
       ModalBottomSheet(
         onDismissRequest = { showSheet = false },
         sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
+        dragHandle = {
+          if (isSpiderManSheet) {
+            androidx.compose.foundation.layout.Box(
+              modifier =
+                Modifier.padding(vertical = 12.dp)
+                  .size(width = 40.dp, height = 4.dp)
+                  .clip(CircleShape)
+                  .background(sheetSpider.accentRed),
+            )
+          } else {
+            BottomSheetDefaults.DragHandle()
+          }
+        },
         containerColor =
-          if (isNothingSheet) sheetTokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
+          when {
+            isSpiderManSheet -> sheetSpider.surface1
+            isCyberpunkSheet -> sheetCyber.surface1
+            isNothingSheet -> sheetTokens.surface1
+            else -> MaterialTheme.colorScheme.surfaceContainer
+          },
       ) {
         Column(
           modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 32.dp),
@@ -485,19 +506,30 @@ fun FloatingToolbarOverflowMenuButton(
         ) {
           Text(
             text =
-              if (isNothingSheet) stringResource(R.string.more_options).uppercase()
+              if (isNothingSheet || isSpiderManSheet || isCyberpunkSheet)
+                stringResource(R.string.more_options).uppercase()
               else stringResource(R.string.more_options),
             style =
-              if (isNothingSheet) {
-                NothingTextStyles.sectionHeader.copy(fontSize = 16.sp)
-              } else {
-                MaterialTheme.typography.headlineSmall.copy(
-                  fontWeight = FontWeight.Bold,
-                  letterSpacing = 0.5.sp,
-                )
+              when {
+                isSpiderManSheet ->
+                  echo.music.iad1tya.ui.theme.SpiderManTextStyles.sectionHeader.copy(
+                    fontSize = 15.sp,
+                  )
+                isCyberpunkSheet -> CyberpunkTextStyles.sectionHeader.copy(fontSize = 15.sp)
+                isNothingSheet -> NothingTextStyles.sectionHeader.copy(fontSize = 16.sp)
+                else ->
+                  MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                  )
               },
             color =
-              if (isNothingSheet) sheetTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+              when {
+                isSpiderManSheet -> sheetSpider.textPrimary
+                isCyberpunkSheet -> sheetCyber.textPrimary
+                isNothingSheet -> sheetTokens.textPrimary
+                else -> MaterialTheme.colorScheme.onSurface
+              },
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
           )

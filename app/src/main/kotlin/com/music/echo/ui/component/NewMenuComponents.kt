@@ -46,7 +46,9 @@ import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 
 @Composable
 fun NewActionButton(
@@ -62,14 +64,18 @@ fun NewActionButton(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val resolvedBg =
     when {
+      isSpiderMan -> spider.surface2
       isCyberpunk -> cyber.surface2
       isNothing -> tokens.surface2
       else -> backgroundColor
     }
   val resolvedContent =
     when {
+      isSpiderMan -> spider.textPrimary
       isCyberpunk -> cyber.accentCyan
       isNothing -> tokens.textPrimary
       else -> contentColor
@@ -96,19 +102,29 @@ fun NewActionButton(
     LaunchedEffect(Unit) { performAction = false }
   }
 
+  val buttonShape =
+    when {
+      isSpiderMan -> spider.cardShape
+      isCyberpunk -> cyber.cardShape
+      isNothing -> RoundedCornerShape(20.dp)
+      else -> RoundedCornerShape(16.dp)
+    }
+
   Card(
     modifier =
       modifier
-        .then(if (isCyberpunk) Modifier.cyberpunkNeonBorder(cyber.cardShape) else Modifier)
+        .then(
+          when {
+            isSpiderMan -> Modifier.spiderManComicBorder(shape = buttonShape, offsetDp = 2.dp)
+            isCyberpunk -> Modifier.cyberpunkNeonBorder(cyber.cardShape)
+            else -> Modifier
+          },
+        )
         .clickable(enabled = enabled) { performAction = true },
     colors = CardDefaults.cardColors(containerColor = animatedBackground),
-    shape =
-      when {
-        isCyberpunk -> cyber.cardShape
-        isNothing -> RoundedCornerShape(20.dp)
-        else -> RoundedCornerShape(16.dp)
-      },
-    border = if (isNothing && !isCyberpunk) BorderStroke(1.dp, tokens.border) else null,
+    shape = buttonShape,
+    border =
+      if (isNothing && !isCyberpunk && !isSpiderMan) BorderStroke(1.dp, tokens.border) else null,
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Column(
