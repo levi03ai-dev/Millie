@@ -171,10 +171,16 @@ import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
 import echo.music.iad1tya.ui.screens.settings.DarkMode
 import echo.music.iad1tya.ui.screens.settings.LyricsPosition
+import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.utils.fadingEdge
 import echo.music.iad1tya.utils.ComposeToImage
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -522,8 +528,20 @@ fun Lyrics(
 
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
-  val expressiveAccent = if (isNothing) nothingTokens.textPrimary else Color.White
-  val textColor = if (isNothing) nothingTokens.textPrimary else Color.White
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyberTokens = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spiderTokens = MaterialTheme.spiderMan
+  val expressiveAccent =
+    when {
+      isSpiderMan -> spiderTokens.textPrimary
+      isCyberpunk -> cyberTokens.textPrimary
+      isNothing -> nothingTokens.textPrimary
+      playerBackground == PlayerBackgroundStyle.DEFAULT && !useDarkTheme ->
+        MaterialTheme.colorScheme.onBackground
+      else -> Color.White
+    }
+  val textColor = expressiveAccent
 
   var currentLineIndex by remember { mutableIntStateOf(-1) }
 
@@ -828,16 +846,27 @@ fun Lyrics(
       Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
           text =
-            if (isNothing) stringResource(R.string.lyrics_not_found).uppercase()
+            if (isNothing || isSpiderMan || isCyberpunk)
+              stringResource(R.string.lyrics_not_found).uppercase()
             else stringResource(R.string.lyrics_not_found),
           style =
-            if (isNothing) NothingTextStyles.sectionHeader
-            else MaterialTheme.typography.titleMedium,
-          fontSize = if (isNothing) 16.sp else 20.sp,
-          color = if (isNothing) nothingTokens.textMuted else MaterialTheme.colorScheme.secondary,
+            when {
+              isSpiderMan -> SpiderManTextStyles.sectionHeader
+              isCyberpunk -> CyberpunkTextStyles.sectionHeader
+              isNothing -> NothingTextStyles.sectionHeader
+              else -> MaterialTheme.typography.titleMedium
+            },
+          fontSize = if (isNothing || isSpiderMan || isCyberpunk) 16.sp else 20.sp,
+          color =
+            when {
+              isSpiderMan -> spiderTokens.textMuted
+              isCyberpunk -> cyberTokens.textMuted
+              isNothing -> nothingTokens.textMuted
+              else -> MaterialTheme.colorScheme.secondary
+            },
           textAlign = TextAlign.Center,
           fontWeight = FontWeight.Bold,
-          modifier = Modifier.alpha(if (isNothing) 1f else 0.5f),
+          modifier = Modifier.alpha(if (isNothing || isSpiderMan || isCyberpunk) 1f else 0.5f),
         )
       }
     } else if (!compact || isSynced) {
@@ -902,14 +931,27 @@ fun Lyrics(
           item {
             Text(
               text =
-                if (isNothing) "LYRICS // ${lyricsEntity?.provider?.uppercase()}"
-                else "Lyrics from ${lyricsEntity?.provider}",
+                when {
+                  isSpiderMan -> "LYRICS • ${lyricsEntity?.provider?.uppercase()}"
+                  isCyberpunk -> "LYRICS :: ${lyricsEntity?.provider?.uppercase()}"
+                  isNothing -> "LYRICS // ${lyricsEntity?.provider?.uppercase()}"
+                  else -> "Lyrics from ${lyricsEntity?.provider}"
+                },
               style =
-                if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelSmall,
-              fontSize = if (isNothing) 11.sp else 12.sp,
+                when {
+                  isSpiderMan -> SpiderManTextStyles.badge
+                  isCyberpunk -> CyberpunkTextStyles.monoBadge
+                  isNothing -> NothingTextStyles.monoBadge
+                  else -> MaterialTheme.typography.labelSmall
+                },
+              fontSize = if (isNothing || isSpiderMan || isCyberpunk) 11.sp else 12.sp,
               color =
-                if (isNothing) nothingTokens.textSecondary
-                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                when {
+                  isSpiderMan -> spiderTokens.accentRed
+                  isCyberpunk -> cyberTokens.textSecondary
+                  isNothing -> nothingTokens.textSecondary
+                  else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                },
               fontWeight = FontWeight.Medium,
               modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             )
@@ -1051,17 +1093,39 @@ fun Lyrics(
             scope.launch { performSmoothPageScroll(currentLineIndex, 1500) }
             isAutoScrollEnabled = true
           },
-          shape = if (isNothing) CircleShape else ButtonDefaults.filledTonalShape,
-          colors =
-            if (isNothing) {
-              ButtonDefaults.filledTonalButtonColors(
-                containerColor = nothingTokens.surface1,
-                contentColor = nothingTokens.textPrimary,
-              )
-            } else {
-              ButtonDefaults.filledTonalButtonColors()
+          shape =
+            when {
+              isSpiderMan -> spiderTokens.pillShape
+              isCyberpunk -> cyberTokens.pillShape
+              isNothing -> CircleShape
+              else -> ButtonDefaults.filledTonalShape
             },
-          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+          colors =
+            when {
+              isSpiderMan ->
+                ButtonDefaults.filledTonalButtonColors(
+                  containerColor = spiderTokens.accentRed,
+                  contentColor = Color.White,
+                )
+              isCyberpunk ->
+                ButtonDefaults.filledTonalButtonColors(
+                  containerColor = cyberTokens.surface1,
+                  contentColor = cyberTokens.accentCyan,
+                )
+              isNothing ->
+                ButtonDefaults.filledTonalButtonColors(
+                  containerColor = nothingTokens.surface1,
+                  contentColor = nothingTokens.textPrimary,
+                )
+              else -> ButtonDefaults.filledTonalButtonColors()
+            },
+          border =
+            when {
+              isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+              isCyberpunk -> BorderStroke(1.dp, cyberTokens.glowBorder)
+              isNothing -> BorderStroke(1.dp, nothingTokens.border)
+              else -> null
+            },
         ) {
           Icon(
             painter = painterResource(id = R.drawable.sync),
@@ -1071,10 +1135,16 @@ fun Lyrics(
           Spacer(modifier = Modifier.width(8.dp))
           Text(
             text =
-              if (isNothing) stringResource(R.string.auto_scroll).uppercase()
+              if (isNothing || isSpiderMan || isCyberpunk)
+                stringResource(R.string.auto_scroll).uppercase()
               else stringResource(R.string.auto_scroll),
             style =
-              if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
+              when {
+                isSpiderMan -> SpiderManTextStyles.badge
+                isCyberpunk -> CyberpunkTextStyles.monoBadge
+                isNothing -> NothingTextStyles.monoBadge
+                else -> MaterialTheme.typography.labelLarge
+              },
           )
         }
       }
@@ -1158,29 +1228,54 @@ fun Lyrics(
       val (lyricsText, songTitle, artists) = shareDialogData!!
       BasicAlertDialog(onDismissRequest = { showShareDialog = false }) {
         Card(
-          shape = RoundedCornerShape(24.dp),
+          shape =
+            when {
+              isSpiderMan -> spiderTokens.cardShape
+              isCyberpunk -> cyberTokens.cardShape
+              else -> RoundedCornerShape(24.dp)
+            },
           elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+          border =
+            when {
+              isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+              isCyberpunk -> BorderStroke(1.dp, cyberTokens.glowBorder)
+              isNothing -> BorderStroke(1.dp, nothingTokens.border)
+              else -> null
+            },
           colors =
             CardDefaults.cardColors(
               containerColor =
-                if (isNothing) nothingTokens.surface1
-                else MaterialTheme.colorScheme.surfaceContainerHighest,
+                when {
+                  isSpiderMan -> spiderTokens.surface1
+                  isCyberpunk -> cyberTokens.surface1
+                  isNothing -> nothingTokens.surface1
+                  else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                },
             ),
           modifier = Modifier.fillMaxWidth(0.9f),
         ) {
           Column(modifier = Modifier.padding(20.dp)) {
             Text(
               text =
-                if (isNothing) stringResource(R.string.share_lyrics).uppercase()
+                if (isNothing || isSpiderMan || isCyberpunk)
+                  stringResource(R.string.share_lyrics).uppercase()
                 else stringResource(R.string.share_lyrics),
               style =
-                if (isNothing) NothingTextStyles.sectionHeader
-                else MaterialTheme.typography.titleLarge,
+                when {
+                  isSpiderMan -> SpiderManTextStyles.sectionHeader
+                  isCyberpunk -> CyberpunkTextStyles.sectionHeader
+                  isNothing -> NothingTextStyles.sectionHeader
+                  else -> MaterialTheme.typography.titleLarge
+                },
               fontWeight = FontWeight.Bold,
-              fontSize = if (isNothing) 15.sp else 20.sp,
+              fontSize = if (isNothing || isSpiderMan || isCyberpunk) 15.sp else 20.sp,
               color =
-                if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+                when {
+                  isSpiderMan -> spiderTokens.textPrimary
+                  isCyberpunk -> cyberTokens.textPrimary
+                  isNothing -> nothingTokens.textPrimary
+                  else -> MaterialTheme.colorScheme.onSurface
+                },
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -1201,17 +1296,39 @@ fun Lyrics(
                 )
                 showShareDialog = false
               },
-              shape = if (isNothing) CircleShape else ButtonDefaults.filledTonalShape,
-              colors =
-                if (isNothing) {
-                  ButtonDefaults.filledTonalButtonColors(
-                    containerColor = nothingTokens.surface2,
-                    contentColor = nothingTokens.textPrimary,
-                  )
-                } else {
-                  ButtonDefaults.filledTonalButtonColors()
+              shape =
+                when {
+                  isSpiderMan -> spiderTokens.pillShape
+                  isCyberpunk -> cyberTokens.pillShape
+                  isNothing -> CircleShape
+                  else -> ButtonDefaults.filledTonalShape
                 },
-              border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+              colors =
+                when {
+                  isSpiderMan ->
+                    ButtonDefaults.filledTonalButtonColors(
+                      containerColor = spiderTokens.surface2,
+                      contentColor = spiderTokens.textPrimary,
+                    )
+                  isCyberpunk ->
+                    ButtonDefaults.filledTonalButtonColors(
+                      containerColor = cyberTokens.surface2,
+                      contentColor = cyberTokens.textPrimary,
+                    )
+                  isNothing ->
+                    ButtonDefaults.filledTonalButtonColors(
+                      containerColor = nothingTokens.surface2,
+                      contentColor = nothingTokens.textPrimary,
+                    )
+                  else -> ButtonDefaults.filledTonalButtonColors()
+                },
+              border =
+                when {
+                  isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+                  isCyberpunk -> BorderStroke(1.dp, cyberTokens.border)
+                  isNothing -> BorderStroke(1.dp, nothingTokens.border)
+                  else -> null
+                },
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(text = stringResource(R.string.share_as_text), fontSize = 16.sp)
@@ -1225,17 +1342,39 @@ fun Lyrics(
                 showColorPickerDialog = true
                 showShareDialog = false
               },
-              shape = if (isNothing) CircleShape else ButtonDefaults.filledTonalShape,
-              colors =
-                if (isNothing) {
-                  ButtonDefaults.filledTonalButtonColors(
-                    containerColor = nothingTokens.surface2,
-                    contentColor = nothingTokens.textPrimary,
-                  )
-                } else {
-                  ButtonDefaults.filledTonalButtonColors()
+              shape =
+                when {
+                  isSpiderMan -> spiderTokens.pillShape
+                  isCyberpunk -> cyberTokens.pillShape
+                  isNothing -> CircleShape
+                  else -> ButtonDefaults.filledTonalShape
                 },
-              border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+              colors =
+                when {
+                  isSpiderMan ->
+                    ButtonDefaults.filledTonalButtonColors(
+                      containerColor = spiderTokens.surface2,
+                      contentColor = spiderTokens.textPrimary,
+                    )
+                  isCyberpunk ->
+                    ButtonDefaults.filledTonalButtonColors(
+                      containerColor = cyberTokens.surface2,
+                      contentColor = cyberTokens.textPrimary,
+                    )
+                  isNothing ->
+                    ButtonDefaults.filledTonalButtonColors(
+                      containerColor = nothingTokens.surface2,
+                      contentColor = nothingTokens.textPrimary,
+                    )
+                  else -> ButtonDefaults.filledTonalButtonColors()
+                },
+              border =
+                when {
+                  isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+                  isCyberpunk -> BorderStroke(1.dp, cyberTokens.border)
+                  isNothing -> BorderStroke(1.dp, nothingTokens.border)
+                  else -> null
+                },
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(text = stringResource(R.string.share_as_image), fontSize = 16.sp)
@@ -1253,7 +1392,13 @@ fun Lyrics(
                   text = stringResource(R.string.cancel),
                   fontSize = 14.sp,
                   fontWeight = FontWeight.Medium,
-                  color = if (isNothing) NothingRed else MaterialTheme.colorScheme.error,
+                  color =
+                    when {
+                      isSpiderMan -> spiderTokens.accentRed
+                      isCyberpunk -> cyberTokens.accentMagenta
+                      isNothing -> NothingRed
+                      else -> MaterialTheme.colorScheme.error
+                    },
                 )
               }
             }

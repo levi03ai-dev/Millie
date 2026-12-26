@@ -59,8 +59,12 @@ import echo.music.iad1tya.constants.LyricsRomanizeAsMainKey
 import echo.music.iad1tya.lyrics.LyricsEntry
 import echo.music.iad1tya.ui.screens.settings.LyricsPosition
 import echo.music.iad1tya.ui.theme.NothingFonts
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.PI
 import kotlin.math.cos
@@ -143,6 +147,10 @@ fun MetroLyricsLine(
 ) {
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyberTokens = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spiderTokens = MaterialTheme.spiderMan
   val (romanizeAsMain) = rememberPreference(LyricsRomanizeAsMainKey, false)
 
   val romanizedTextState by entry.romanizedTextFlow.collectAsState()
@@ -189,6 +197,7 @@ fun MetroLyricsLine(
   val targetBlur =
     if (
       !isNothing &&
+        !isSpiderMan &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
         isSynced &&
         isAutoScrollActive &&
@@ -217,13 +226,16 @@ fun MetroLyricsLine(
     animateFloatAsState(
       targetValue =
         when {
-          isNothing && isSynced && isActive -> 1.03f
-          isNothing && isSynced -> 0.96f
+          (isNothing || isSpiderMan) && isSynced && isActive -> 1.03f
+          (isNothing || isSpiderMan) && isSynced -> 0.96f
           isActive || !isSynced -> 1f
           else -> 0.98f
         },
       animationSpec =
-        tween(durationMillis = if (isNothing) 220 else 400, easing = FastOutSlowInEasing),
+        tween(
+          durationMillis = if (isNothing || isSpiderMan) 220 else 400,
+          easing = FastOutSlowInEasing,
+        ),
       label = "lineScale",
     )
 
@@ -281,15 +293,27 @@ fun MetroLyricsLine(
       .combinedClickable(enabled = true, onClick = onClick, onLongClick = onLongClick)
       .background(
         if (isSelected && isSelectionModeActive) {
-          if (isNothing) nothingTokens.surface2
-          else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+          when {
+            isSpiderMan -> spiderTokens.accentRed.copy(alpha = 0.16f)
+            isCyberpunk -> cyberTokens.accentCyan.copy(alpha = 0.14f)
+            isNothing -> nothingTokens.surface2
+            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+          }
         } else {
           Color.Transparent
         },
       )
       .then(
-        if (isNothing && isSelected && isSelectionModeActive) {
-          Modifier.border(1.dp, nothingTokens.border, RoundedCornerShape(10.dp))
+        if (isSelected && isSelectionModeActive) {
+          when {
+            isSpiderMan ->
+              Modifier.border(1.5.dp, spiderTokens.accentRed, RoundedCornerShape(10.dp))
+            isCyberpunk ->
+              Modifier.border(1.dp, cyberTokens.glowBorder, RoundedCornerShape(10.dp))
+            isNothing ->
+              Modifier.border(1.dp, nothingTokens.border, RoundedCornerShape(10.dp))
+            else -> Modifier
+          }
         } else {
           Modifier
         },
@@ -301,7 +325,11 @@ fun MetroLyricsLine(
 
   val lyricStyle =
     TextStyle(
-      fontFamily = if (isNothing) NothingFonts.Sans else null,
+      fontFamily =
+        when {
+          isNothing || isSpiderMan -> NothingFonts.Sans
+          else -> null
+        },
       fontSize = effectiveTextSize.sp,
       fontWeight = FontWeight.ExtraBold,
       fontStyle = if (entry.isBackground) FontStyle.Italic else FontStyle.Normal,
@@ -358,14 +386,35 @@ fun MetroLyricsLine(
       }
 
     val baseLineColor =
-      if (isNothing) {
-        if (!isSynced || isActive || (isSelectionModeActive && isSelected)) {
-          nothingTokens.textPrimary
-        } else {
-          nothingTokens.textMuted
-        }
-      } else {
-        expressiveAccent.copy(alpha = if (entry.isBackground) focusedAlpha else animatedAlpha)
+      when {
+        isSpiderMan ->
+          if (!isSynced || isActive || (isSelectionModeActive && isSelected)) {
+            spiderTokens.textPrimary
+          } else {
+            spiderTokens.textMuted
+          }
+        isCyberpunk ->
+          if (!isSynced || isActive || (isSelectionModeActive && isSelected)) {
+            cyberTokens.textPrimary
+          } else {
+            cyberTokens.textMuted
+          }
+        isNothing ->
+          if (!isSynced || isActive || (isSelectionModeActive && isSelected)) {
+            nothingTokens.textPrimary
+          } else {
+            nothingTokens.textMuted
+          }
+        else ->
+          expressiveAccent.copy(alpha = if (entry.isBackground) focusedAlpha else animatedAlpha)
+      }
+
+    val activeLineColor =
+      when {
+        isSpiderMan -> spiderTokens.textPrimary
+        isCyberpunk -> cyberTokens.textPrimary
+        isNothing -> nothingTokens.textPrimary
+        else -> expressiveAccent.copy(alpha = 1f)
       }
 
     if (
@@ -381,13 +430,14 @@ fun MetroLyricsLine(
         effectivePlaybackPosition = effectivePlaybackPosition,
         lyricsOffset = lyricsOffset,
         lyricStyle = lyricStyle,
-        lineColor =
-          if (isActive && !entry.isBackground) {
-            if (isNothing) nothingTokens.textPrimary else expressiveAccent.copy(alpha = 1f)
-          } else {
-            baseLineColor
+        lineColor = if (isActive && !entry.isBackground) activeLineColor else baseLineColor,
+        expressiveAccent =
+          when {
+            isSpiderMan -> spiderTokens.textPrimary
+            isCyberpunk -> cyberTokens.textPrimary
+            isNothing -> nothingTokens.textPrimary
+            else -> expressiveAccent
           },
-        expressiveAccent = if (isNothing) nothingTokens.textPrimary else expressiveAccent,
         isBackground = entry.isBackground,
         focusedAlpha = focusedAlpha,
         alignment = agentTextAlign,
@@ -398,12 +448,7 @@ fun MetroLyricsLine(
         text = mainText,
         style =
           lyricStyle.copy(
-            color =
-              if (isActive && !entry.isBackground) {
-                if (isNothing) nothingTokens.textPrimary else expressiveAccent
-              } else {
-                baseLineColor
-              },
+            color = if (isActive && !entry.isBackground) activeLineColor else baseLineColor,
           ),
         modifier = Modifier.fillMaxWidth(),
       )

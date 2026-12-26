@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,14 +38,23 @@ import androidx.compose.ui.unit.sp
 import dagger.hilt.android.EntryPointAccessors
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerConnection
+import echo.music.iad1tya.constants.DarkModeKey
+import echo.music.iad1tya.constants.PlayerBackgroundStyle
+import echo.music.iad1tya.constants.PlayerBackgroundStyleKey
 import echo.music.iad1tya.db.entities.LyricsEntity
 import echo.music.iad1tya.lyrics.LyricsUtils.parseLyrics
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
+import echo.music.iad1tya.ui.screens.settings.DarkMode
 import echo.music.iad1tya.ui.theme.NothingFonts
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
+import echo.music.iad1tya.utils.rememberEnumPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
@@ -136,6 +146,34 @@ fun PlayerSyncedLyricsView(
         }
       val currentLine = lines.getOrNull(currentLineIndex)?.text ?: ""
 
+      val isNothing = MaterialTheme.isNothingTheme
+      val isCyberpunk = MaterialTheme.isCyberpunkTheme
+      val isSpiderMan = MaterialTheme.isSpiderManTheme
+      val playerBackground by
+        rememberEnumPreference(
+          key = PlayerBackgroundStyleKey,
+          defaultValue = PlayerBackgroundStyle.GRADIENT,
+        )
+      val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+      val isSystemInDarkTheme = isSystemInDarkTheme()
+      val useDarkTheme =
+        if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+      val lyricColor =
+        when {
+          isSpiderMan -> MaterialTheme.spiderMan.textPrimary
+          isCyberpunk -> MaterialTheme.cyberpunk.textPrimary
+          isNothing -> MaterialTheme.nothing.textPrimary
+          playerBackground == PlayerBackgroundStyle.DEFAULT && !useDarkTheme ->
+            MaterialTheme.colorScheme.onBackground
+          else -> Color.White
+        }
+      val lyricFontFamily =
+        when {
+          isCyberpunk -> NothingFonts.Mono
+          isNothing || isSpiderMan -> NothingFonts.Sans
+          else -> null
+        }
+
       AnimatedContent(
         targetState = currentLine,
         transitionSpec = {
@@ -162,9 +200,8 @@ fun PlayerSyncedLyricsView(
       ) { lineText ->
         Text(
           text = lineText,
-          color =
-            if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.textPrimary else Color.White,
-          fontFamily = if (MaterialTheme.isNothingTheme) NothingFonts.Sans else null,
+          color = lyricColor,
+          fontFamily = lyricFontFamily,
           fontSize = 18.sp,
           fontWeight = FontWeight.Bold,
           textAlign = TextAlign.Left,
