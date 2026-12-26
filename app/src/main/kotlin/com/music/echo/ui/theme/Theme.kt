@@ -37,6 +37,7 @@ fun echomusicTheme(
   isMonochrome: Boolean = false,
   isNothingTheme: Boolean = false,
   isCyberpunkTheme: Boolean = false,
+  isSpiderManTheme: Boolean = false,
   themeColor: Color = DefaultThemeColor,
   content: @Composable () -> Unit,
 ) {
@@ -70,11 +71,14 @@ fun echomusicTheme(
   val useSystemDynamicColor =
     !isNothingTheme &&
       !isCyberpunkTheme &&
+      !isSpiderManTheme &&
       !isMonochrome &&
       (themeColor == DefaultThemeColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
 
   val baseColorScheme =
-    if (isCyberpunkTheme) {
+    if (isSpiderManTheme) {
+      remember(darkTheme) { spiderManColorScheme(darkTheme) }
+    } else if (isCyberpunkTheme) {
       remember(darkTheme) { cyberpunkColorScheme(darkTheme) }
     } else if (isNothingTheme) {
       remember(darkTheme) { nothingColorScheme(darkTheme) }
@@ -106,8 +110,9 @@ fun echomusicTheme(
       isMonochrome,
       isNothingTheme,
       isCyberpunkTheme,
+      isSpiderManTheme,
     ) {
-      if (!isNothingTheme && !isCyberpunkTheme && darkTheme && pureBlack) {
+      if (!isNothingTheme && !isCyberpunkTheme && !isSpiderManTheme && darkTheme && pureBlack) {
         baseColorScheme.pureBlack(true)
       } else {
         baseColorScheme
@@ -122,10 +127,15 @@ fun echomusicTheme(
     remember(darkTheme) {
       if (darkTheme) CyberpunkDarkTokens else CyberpunkLightTokens
     }
+  val spiderManTokens =
+    remember(darkTheme) {
+      if (darkTheme) SpiderManDarkTokens else SpiderManLightTokens
+    }
 
   val activeTypography =
-    remember(isNothingTheme, isCyberpunkTheme, brandFont) {
+    remember(isNothingTheme, isCyberpunkTheme, isSpiderManTheme, brandFont) {
       when {
+        isSpiderManTheme -> spiderManTypography()
         isCyberpunkTheme -> cyberpunkTypography()
         isNothingTheme -> nothingTypography()
         else -> getTypography(brandFont)
@@ -134,6 +144,7 @@ fun echomusicTheme(
 
   val activeShapes =
     when {
+      isSpiderManTheme -> remember { spiderManShapes() }
       isCyberpunkTheme -> remember { cyberpunkShapes() }
       isNothingTheme -> remember { nothingShapes() }
       else ->
@@ -147,6 +158,8 @@ fun echomusicTheme(
     LocalNothingTokens provides nothingTokens,
     LocalIsCyberpunkTheme provides isCyberpunkTheme,
     LocalCyberpunkTokens provides cyberpunkTokens,
+    LocalIsSpiderManTheme provides isSpiderManTheme,
+    LocalSpiderManTokens provides spiderManTokens,
   ) {
     MaterialTheme(
       colorScheme = colorScheme,

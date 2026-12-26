@@ -77,6 +77,7 @@ import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.IsCyberpunkThemeKey
 import echo.music.iad1tya.constants.IsMonochromeThemeKey
 import echo.music.iad1tya.constants.IsNothingThemeKey
+import echo.music.iad1tya.constants.IsSpiderManThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
 import echo.music.iad1tya.constants.PureBlackMiniPlayerKey
 import echo.music.iad1tya.constants.SelectedThemeColorKey
@@ -85,6 +86,9 @@ import echo.music.iad1tya.ui.component.CyberpunkSectionHeader
 import echo.music.iad1tya.ui.component.NothingDottedDivider
 import echo.music.iad1tya.ui.component.NothingSectionHeader
 import echo.music.iad1tya.ui.component.NothingSwitch
+import echo.music.iad1tya.ui.component.SpiderManDivider
+import echo.music.iad1tya.ui.component.SpiderManSectionHeader
+import echo.music.iad1tya.ui.component.SpiderManSwitch
 import echo.music.iad1tya.ui.theme.CyberCyan
 import echo.music.iad1tya.ui.theme.CyberMagenta
 import echo.music.iad1tya.ui.theme.CyberYellow
@@ -97,10 +101,18 @@ import echo.music.iad1tya.ui.theme.NothingFonts
 import echo.music.iad1tya.ui.theme.NothingLightTokens
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderCyan
+import echo.music.iad1tya.ui.theme.SpiderMagenta
+import echo.music.iad1tya.ui.theme.SpiderManDarkTokens
+import echo.music.iad1tya.ui.theme.SpiderManLightTokens
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
+import echo.music.iad1tya.ui.theme.SpiderRed
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 
@@ -117,6 +129,8 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     rememberPreference(IsNothingThemeKey, defaultValue = false)
   val (isCyberpunkTheme, onCyberpunkThemeChange) =
     rememberPreference(IsCyberpunkThemeKey, defaultValue = false)
+  val (isSpiderManTheme, onSpiderManThemeChange) =
+    rememberPreference(IsSpiderManThemeKey, defaultValue = false)
 
   val onPureBlackChange: (Boolean) -> Unit = { enabled ->
     onPureBlackChangeRaw(enabled)
@@ -130,6 +144,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
   val handleColorSelection: (Color) -> Unit = { color ->
     onNothingThemeChange(false)
     onCyberpunkThemeChange(false)
+    onSpiderManThemeChange(false)
     onMonochromeChange(false)
     onSelectedThemeColorChange(color.toArgb())
   }
@@ -138,10 +153,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
 
   Scaffold(
     containerColor =
       when {
+        isSpiderMan -> spider.canvas
         isCyberpunk -> cyber.canvas
         isNothing -> tokens.canvas
         else -> MaterialTheme.colorScheme.surface
@@ -151,10 +169,12 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
         title = {
           Text(
             text =
-              if (isNothing || isCyberpunk) stringResource(R.string.theme_colors).uppercase()
+              if (isNothing || isCyberpunk || isSpiderMan)
+                stringResource(R.string.theme_colors).uppercase()
               else stringResource(R.string.theme_colors),
             style =
               when {
+                isSpiderMan -> SpiderManTextStyles.screenTitle
                 isCyberpunk -> CyberpunkTextStyles.screenTitle
                 isNothing -> NothingTextStyles.screenTitle
                 else -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
@@ -173,12 +193,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
           TopAppBarDefaults.topAppBarColors(
             containerColor =
               when {
+                isSpiderMan -> spider.canvas
                 isCyberpunk -> cyber.canvas
                 isNothing -> tokens.canvas
                 else -> Color.Transparent
               },
             scrolledContainerColor =
               when {
+                isSpiderMan -> spider.canvas
                 isCyberpunk -> cyber.canvas
                 isNothing -> tokens.canvas
                 else -> MaterialTheme.colorScheme.surface
@@ -192,6 +214,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
         Modifier.fillMaxSize()
           .then(
             when {
+              isSpiderMan -> Modifier.background(spider.canvas)
               isCyberpunk -> Modifier.background(cyber.canvas)
               isNothing -> Modifier.background(tokens.canvas)
               else ->
@@ -212,6 +235,12 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     ) {
       item {
         when {
+          isSpiderMan ->
+            SpiderManSectionHeader(
+              title = stringResource(R.string.theme_mode),
+              showLiveDot = true,
+              modifier = Modifier.padding(bottom = 14.dp),
+            )
           isCyberpunk ->
             CyberpunkSectionHeader(
               title = stringResource(R.string.theme_mode),
@@ -239,12 +268,47 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
           ) {
+            SpiderManThemeModeCard(
+              modifier = Modifier.weight(1f),
+              title = stringResource(R.string.theme_mode_spiderman),
+              darkPreview = true,
+              isSelected = isSpiderManTheme && darkMode != DarkMode.OFF,
+              onClick = {
+                onSpiderManThemeChange(true)
+                onCyberpunkThemeChange(false)
+                onNothingThemeChange(false)
+                onDarkModeChange(DarkMode.ON)
+                onPureBlackChange(true)
+                onMonochromeChange(false)
+              },
+            )
+            SpiderManThemeModeCard(
+              modifier = Modifier.weight(1f),
+              title = stringResource(R.string.theme_mode_spiderman_light),
+              darkPreview = false,
+              isSelected = isSpiderManTheme && darkMode == DarkMode.OFF,
+              onClick = {
+                onSpiderManThemeChange(true)
+                onCyberpunkThemeChange(false)
+                onNothingThemeChange(false)
+                onDarkModeChange(DarkMode.OFF)
+                onPureBlackChange(false)
+                onMonochromeChange(false)
+              },
+            )
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+          ) {
             CyberpunkThemeModeCard(
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_cyberpunk),
               darkPreview = true,
-              isSelected = isCyberpunkTheme && darkMode != DarkMode.OFF,
+              isSelected = !isSpiderManTheme && isCyberpunkTheme && darkMode != DarkMode.OFF,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(true)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -256,8 +320,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_cyberpunk_light),
               darkPreview = false,
-              isSelected = isCyberpunkTheme && darkMode == DarkMode.OFF,
+              isSelected = !isSpiderManTheme && isCyberpunkTheme && darkMode == DarkMode.OFF,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(true)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
@@ -275,8 +340,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_nothing),
               darkPreview = true,
-              isSelected = !isCyberpunkTheme && isNothingTheme && darkMode != DarkMode.OFF,
+              isSelected =
+                !isSpiderManTheme && !isCyberpunkTheme && isNothingTheme && darkMode != DarkMode.OFF,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.ON)
@@ -288,8 +355,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_nothing_light),
               darkPreview = false,
-              isSelected = !isCyberpunkTheme && isNothingTheme && darkMode == DarkMode.OFF,
+              isSelected =
+                !isSpiderManTheme && !isCyberpunkTheme && isNothingTheme && darkMode == DarkMode.OFF,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.OFF)
@@ -308,8 +377,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = stringResource(R.string.dark_theme_follow_system),
               icon = Icons.Rounded.BrightnessAuto,
               isSelected =
-                !isCyberpunkTheme && !isNothingTheme && darkMode == DarkMode.AUTO && !isMonochrome,
+                !isSpiderManTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  darkMode == DarkMode.AUTO &&
+                  !isMonochrome,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.AUTO)
@@ -322,8 +396,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = "Light",
               icon = Icons.Rounded.LightMode,
               isSelected =
-                !isCyberpunkTheme && !isNothingTheme && darkMode == DarkMode.OFF && !isMonochrome,
+                !isSpiderManTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  darkMode == DarkMode.OFF &&
+                  !isMonochrome,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
@@ -341,12 +420,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = "Dark",
               icon = Icons.Rounded.DarkMode,
               isSelected =
-                !isCyberpunkTheme &&
+                !isSpiderManTheme &&
+                  !isCyberpunkTheme &&
                   !isNothingTheme &&
                   darkMode == DarkMode.ON &&
                   !pureBlack &&
                   !isMonochrome,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -358,8 +439,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "AMOLED",
               icon = Icons.Rounded.Contrast,
-              isSelected = !isCyberpunkTheme && !isNothingTheme && pureBlack && !isMonochrome,
+              isSelected =
+                !isSpiderManTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  pureBlack &&
+                  !isMonochrome,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -376,8 +463,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_monochrome),
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isCyberpunkTheme && !isNothingTheme && isMonochrome && !pureBlack,
+              isSelected =
+                !isSpiderManTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  isMonochrome &&
+                  !pureBlack,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onMonochromeChange(true)
@@ -388,8 +481,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Monochrome OLED",
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isCyberpunkTheme && !isNothingTheme && isMonochrome && pureBlack,
+              isSelected =
+                !isSpiderManTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  isMonochrome &&
+                  pureBlack,
               onClick = {
+                onSpiderManThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -403,6 +502,8 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
       item {
         when {
+          isSpiderMan ->
+            SpiderManDivider(color = spider.border, modifier = Modifier.padding(vertical = 8.dp))
           isCyberpunk ->
             CyberpunkDivider(color = cyber.border, modifier = Modifier.padding(vertical = 8.dp))
           isNothing ->
@@ -417,6 +518,11 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
       item {
         when {
+          isSpiderMan ->
+            SpiderManSectionHeader(
+              title = "${stringResource(R.string.color_palette)} · LOCKED",
+              modifier = Modifier.padding(bottom = 14.dp),
+            )
           isCyberpunk ->
             CyberpunkSectionHeader(
               title = "${stringResource(R.string.color_palette)} // LOCKED",
@@ -442,6 +548,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
           modifier = Modifier.fillMaxWidth(),
           shape =
             when {
+              isSpiderMan -> spider.cardShape
               isCyberpunk -> cyber.cardShape
               isNothing -> RoundedCornerShape(tokens.cardRadius)
               else -> RoundedCornerShape(32.dp)
@@ -450,6 +557,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             CardDefaults.cardColors(
               containerColor =
                 when {
+                  isSpiderMan -> spider.surface1
                   isCyberpunk -> cyber.surface1
                   isNothing -> tokens.surface1
                   else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.6f)
@@ -460,6 +568,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             BorderStroke(
               1.dp,
               when {
+                isSpiderMan -> spider.border
                 isCyberpunk -> cyber.border
                 isNothing -> tokens.border
                 else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
@@ -470,6 +579,19 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             modifier = Modifier.fillMaxWidth().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
           ) {
+            if (isSpiderMan) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+              ) {
+                Box(modifier = Modifier.size(8.dp).clip(CutCornerShape(2.dp)).background(spider.accentRed))
+                Text(
+                  text = stringResource(R.string.theme_mode_spiderman_desc),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = spider.textSecondary,
+                )
+              }
+            }
             if (isNothing) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -506,10 +628,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                 Box(
                   modifier =
                     Modifier.size(40.dp)
-                      .clip(RoundedCornerShape(12.dp))
+                      .clip(if (isSpiderMan) spider.pillShape else RoundedCornerShape(12.dp))
                       .background(
-                        if (isNothing) tokens.surface2
-                        else MaterialTheme.colorScheme.primaryContainer,
+                        when {
+                          isSpiderMan -> spider.surface2
+                          isNothing -> tokens.surface2
+                          else -> MaterialTheme.colorScheme.primaryContainer
+                        },
                       ),
                   contentAlignment = Alignment.Center,
                 ) {
@@ -517,8 +642,11 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                     painter = painterResource(R.drawable.palette),
                     contentDescription = null,
                     tint =
-                      if (isNothing) tokens.textPrimary
-                      else MaterialTheme.colorScheme.onPrimaryContainer,
+                      when {
+                        isSpiderMan -> spider.accentRed
+                        isNothing -> tokens.textPrimary
+                        else -> MaterialTheme.colorScheme.onPrimaryContainer
+                      },
                     modifier = Modifier.size(24.dp),
                   )
                 }
@@ -529,7 +657,18 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                   color = MaterialTheme.colorScheme.onSurface,
                 )
               }
-              if (isNothing) {
+              if (isSpiderMan) {
+                SpiderManSwitch(
+                  checked = isDynamic && !isSpiderManTheme,
+                  onCheckedChange = { checked ->
+                    if (checked) {
+                      handleColorSelection(DefaultThemeColor)
+                    } else {
+                      handleColorSelection(Color(0xFF1E88E5))
+                    }
+                  },
+                )
+              } else if (isNothing) {
                 NothingSwitch(
                   checked = isDynamic && !isNothingTheme,
                   onCheckedChange = { checked ->
@@ -554,7 +693,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               }
             }
 
-            AnimatedVisibility(visible = !isDynamic && !isNothingTheme) {
+            AnimatedVisibility(visible = !isDynamic && !isNothingTheme && !isSpiderManTheme) {
               HsvColorPicker(
                 initialColor =
                   if (selectedThemeColor == DefaultThemeColor) Color(0xFF1E88E5)
@@ -565,6 +704,79 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun SpiderManThemeModeCard(
+  modifier: Modifier = Modifier,
+  title: String,
+  darkPreview: Boolean,
+  isSelected: Boolean,
+  onClick: () -> Unit,
+) {
+  val preview = if (darkPreview) SpiderManDarkTokens else SpiderManLightTokens
+  val shape = preview.cardShape
+  val scale by
+    animateFloatAsState(
+      targetValue = if (isSelected) 1.02f else 1f,
+      animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+      label = "spiderCardScale",
+    )
+
+  Box(
+    modifier =
+      modifier
+        .graphicsLayer {
+          scaleX = scale
+          scaleY = scale
+        }
+        .clip(shape)
+        .background(preview.surface1)
+        .border(
+          width = if (isSelected) 2.dp else 1.dp,
+          brush =
+            if (isSelected) Brush.horizontalGradient(listOf(SpiderRed, SpiderMagenta, SpiderCyan))
+            else Brush.horizontalGradient(listOf(preview.border, preview.glowBorder)),
+          shape = shape,
+        )
+        .clickable(onClick = onClick)
+        .padding(vertical = 22.dp, horizontal = 12.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier =
+          Modifier.clip(CutCornerShape(6.dp))
+            .background(preview.canvas)
+            .border(
+              1.dp,
+              Brush.horizontalGradient(listOf(preview.accentRed, preview.accentCyan)),
+              CutCornerShape(6.dp),
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+      ) {
+        Box(modifier = Modifier.size(6.dp).background(preview.accentRed))
+        Box(modifier = Modifier.size(6.dp).background(preview.accentCyan))
+        Box(modifier = Modifier.size(6.dp).background(preview.accentMagenta))
+        Text(
+          text = "1610",
+          style = SpiderManTextStyles.badge,
+          color = preview.accentRed,
+        )
+      }
+      Text(
+        text = title.uppercase(),
+        style = SpiderManTextStyles.badge.copy(fontSize = 12.sp, letterSpacing = 1.sp),
+        color = preview.textPrimary,
+        maxLines = 1,
+      )
     }
   }
 }

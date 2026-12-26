@@ -60,11 +60,15 @@ import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.screens.Screens
 import echo.music.iad1tya.ui.component.cyberpunkNeonBorder
+import echo.music.iad1tya.ui.component.spiderManGlitchBorder
 import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.backToMain
@@ -424,6 +428,8 @@ fun SettingsScreen(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   Column(
     Modifier.windowInsetsPadding(
         LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal),
@@ -436,7 +442,21 @@ fun SettingsScreen(
         LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top),
       ),
     )
-    if (isCyberpunk) {
+    if (isSpiderMan) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 16.dp),
+      ) {
+        Box(modifier = Modifier.size(width = 4.dp, height = 24.dp).background(spider.accentRed))
+        Box(modifier = Modifier.size(width = 2.dp, height = 24.dp).background(spider.accentCyan))
+        Text(
+          text = stringResource(R.string.settings).uppercase(),
+          style = SpiderManTextStyles.displayHeader,
+          color = spider.textPrimary,
+        )
+      }
+    } else if (isCyberpunk) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -477,16 +497,18 @@ fun SettingsScreen(
       placeholder = {
         Text(
           text =
-            if (isNothing || isCyberpunk) stringResource(R.string.search).uppercase()
+            if (isNothing || isCyberpunk || isSpiderMan) stringResource(R.string.search).uppercase()
             else stringResource(R.string.search),
           style =
             when {
+              isSpiderMan -> SpiderManTextStyles.monoTimer
               isCyberpunk -> CyberpunkTextStyles.monoTimer
               isNothing -> NothingTextStyles.monoTimer
               else -> MaterialTheme.typography.bodyLarge
             },
           color =
             when {
+              isSpiderMan -> spider.textSecondary
               isCyberpunk -> cyber.textSecondary
               isNothing -> tokens.textSecondary
               else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -508,6 +530,7 @@ fun SettingsScreen(
       },
       shape =
         when {
+          isSpiderMan -> spider.cardShape
           isCyberpunk -> cyber.cardShape
           isNothing -> CircleShape
           else -> RoundedCornerShape(28.dp)
@@ -516,12 +539,14 @@ fun SettingsScreen(
         TextFieldDefaults.colors(
           focusedContainerColor =
             when {
+              isSpiderMan -> spider.surface2
               isCyberpunk -> cyber.surface2
               isNothing -> tokens.surface2
               else -> TextFieldDefaults.colors().focusedContainerColor
             },
           unfocusedContainerColor =
             when {
+              isSpiderMan -> spider.surface1
               isCyberpunk -> cyber.surface1
               isNothing -> tokens.surface1
               else -> TextFieldDefaults.colors().unfocusedContainerColor
@@ -535,6 +560,7 @@ fun SettingsScreen(
           .padding(start = 4.dp, end = 4.dp, bottom = 12.dp)
           .then(
             when {
+              isSpiderMan -> Modifier.spiderManGlitchBorder(spider.cardShape, highlighted = true)
               isCyberpunk -> Modifier.cyberpunkNeonBorder(cyber.cardShape, highlighted = true)
               isNothing -> Modifier.border(1.dp, tokens.border, CircleShape)
               else -> Modifier
@@ -557,12 +583,15 @@ fun SettingsScreen(
             onClick = { selectedCategory = category },
             shape =
               when {
+                isSpiderMan -> spider.pillShape
                 isCyberpunk -> cyber.pillShape
                 isNothing -> CircleShape
                 else -> FilterChipDefaults.shape
               },
             border =
               when {
+                isSpiderMan ->
+                  BorderStroke(1.dp, if (isSelected) spider.accentRed else spider.border)
                 isCyberpunk ->
                   BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
                 isNothing ->
@@ -590,9 +619,10 @@ fun SettingsScreen(
             label = {
               Text(
                 text =
-                  if (isNothing || isCyberpunk) category.label.uppercase() else category.label,
+                  if (isNothing || isCyberpunk || isSpiderMan) category.label.uppercase() else category.label,
                 style =
                   when {
+                    isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
                     isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
                     isNothing -> NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
                     else -> MaterialTheme.typography.labelLarge

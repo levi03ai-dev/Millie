@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -190,7 +191,13 @@ fun SwitchPreference(
     description = description,
     icon = icon,
     trailingContent = {
-      if (MaterialTheme.isCyberpunkTheme) {
+      if (MaterialTheme.isSpiderManTheme) {
+        SpiderManSwitch(
+          checked = checked,
+          onCheckedChange = onCheckedChange,
+          enabled = isEnabled,
+        )
+      } else if (MaterialTheme.isCyberpunkTheme) {
         CyberpunkSwitch(
           checked = checked,
           onCheckedChange = onCheckedChange,

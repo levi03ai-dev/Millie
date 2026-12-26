@@ -96,11 +96,14 @@ import echo.music.iad1tya.listentogether.RoomRole
 import echo.music.iad1tya.spotify.Spotify
 import echo.music.iad1tya.ui.component.CyberpunkArtworkFrame
 import echo.music.iad1tya.ui.component.NothingArtworkFrame
+import echo.music.iad1tya.ui.component.SpiderManArtworkFrame
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.ui.utils.ytimgFallbackUrl
 import echo.music.iad1tya.utils.PodcastProgress
@@ -288,12 +291,15 @@ fun Thumbnail(
   val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
   val isNothing = MaterialTheme.isNothingTheme
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
   val playerBackground =
-    if (isNothing || isCyberpunk) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
+    if (isNothing || isCyberpunk || isSpiderMan) PlayerBackgroundStyle.DEFAULT
+    else playerBackgroundPref
   val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
 
   val textBackgroundColor =
     when {
+      isSpiderMan -> MaterialTheme.spiderMan.textPrimary
       isCyberpunk -> MaterialTheme.cyberpunk.textPrimary
       isNothing -> MaterialTheme.nothing.textPrimary
       else -> getTextColor(playerBackground)
@@ -875,7 +881,15 @@ private fun ThumbnailItem(
       }
     }
 
-    if (MaterialTheme.isCyberpunkTheme) {
+    if (MaterialTheme.isSpiderManTheme) {
+      SpiderManArtworkFrame(
+        modifier = Modifier.size(dimensions.thumbnailSize),
+      ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+          artworkContent()
+        }
+      }
+    } else if (MaterialTheme.isCyberpunkTheme) {
       CyberpunkArtworkFrame(
         modifier = Modifier.size(dimensions.thumbnailSize),
       ) {

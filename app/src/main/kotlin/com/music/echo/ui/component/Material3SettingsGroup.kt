@@ -35,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.utils.scrollToOnHighlight
 
 @Composable
@@ -49,9 +51,22 @@ fun Material3SettingsGroup(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   Column(modifier = Modifier.fillMaxWidth()) {
     title?.let {
-      if (isCyberpunk) {
+      if (isSpiderMan) {
+        SpiderManSectionHeader(
+          title = it,
+          modifier =
+            Modifier.padding(
+              bottom = if (compact) 6.dp else 10.dp,
+              top = if (compact) 4.dp else 8.dp,
+              start = 4.dp,
+              end = 4.dp,
+            ),
+        )
+      } else if (isCyberpunk) {
         CyberpunkSectionHeader(
           title = it,
           modifier =
@@ -91,7 +106,24 @@ fun Material3SettingsGroup(
       }
     }
 
-    if (isCyberpunk) {
+    if (isSpiderMan) {
+      Card(
+        modifier =
+          Modifier.fillMaxWidth().spiderManGlitchBorder(spider.cardShape).animateContentSize(),
+        shape = spider.cardShape,
+        colors = CardDefaults.cardColors(containerColor = spider.surface1),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          items.forEachIndexed { index, item ->
+            Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
+            if (index < items.lastIndex) {
+              SpiderManDivider(color = spider.border, modifier = Modifier.padding(horizontal = 16.dp))
+            }
+          }
+        }
+      }
+    } else if (isCyberpunk) {
       Card(
         modifier = Modifier.fillMaxWidth().cyberpunkNeonBorder(cyber.cardShape).animateContentSize(),
         shape = cyber.cardShape,

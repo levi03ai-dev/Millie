@@ -15,6 +15,20 @@ object PlayerSliderColors {
     playerBackground: PlayerBackgroundStyle,
     useDarkTheme: Boolean,
   ): SliderColors {
+    if (MaterialTheme.isSpiderManTheme) {
+      val spider = MaterialTheme.spiderMan
+      return SliderDefaults.colors(
+        activeTrackColor = spider.accentRed,
+        activeTickColor = spider.accentCyan,
+        inactiveTickColor = spider.border,
+        thumbColor = spider.accentCyan,
+        inactiveTrackColor = spider.border,
+        disabledActiveTrackColor = spider.accentRed,
+        disabledInactiveTrackColor = spider.border,
+        disabledThumbColor = spider.accentCyan,
+      )
+    }
+
     if (MaterialTheme.isCyberpunkTheme) {
       val cyber = MaterialTheme.cyberpunk
       return SliderDefaults.colors(

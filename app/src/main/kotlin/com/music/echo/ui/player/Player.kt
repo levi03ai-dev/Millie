@@ -249,6 +249,8 @@ import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.PlayerSliderColors
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.ShowMediaInfo
@@ -363,21 +365,24 @@ fun BottomSheetPlayer(
   val nothingTokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyberTokens = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spiderTokens = MaterialTheme.spiderMan
   val playerBackgroundPref by
     rememberEnumPreference(
       key = PlayerBackgroundStyleKey,
       defaultValue = PlayerBackgroundStyle.GRADIENT,
     )
   val playerBackground =
-    if (isNothing || isCyberpunk) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
+    if (isNothing || isCyberpunk || isSpiderMan) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
   val playerButtonsStyle by
     rememberEnumPreference(key = PlayerButtonsStyleKey, defaultValue = PlayerButtonsStyle.DEFAULT)
 
   val isSystemInDarkTheme = isSystemInDarkTheme()
   val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
   val useDarkTheme =
-    remember(darkTheme, isSystemInDarkTheme, isNothing, nothingTokens.isDark, isCyberpunk, cyberTokens.isDark) {
+    remember(darkTheme, isSystemInDarkTheme, isNothing, nothingTokens.isDark, isCyberpunk, cyberTokens.isDark, isSpiderMan, spiderTokens.isDark) {
       when {
+        isSpiderMan -> spiderTokens.isDark
         isCyberpunk -> cyberTokens.isDark
         isNothing -> nothingTokens.isDark
         darkTheme == DarkMode.AUTO -> isSystemInDarkTheme
@@ -388,11 +393,13 @@ fun BottomSheetPlayer(
   val dataSaverEnabled by
     rememberPreference(key = echo.music.iad1tya.constants.DataSaverEnabledKey, defaultValue = false)
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
-  val enableCanvas = if (dataSaverEnabled || isEpisode || isNothing || isCyberpunk) false else enableCanvasPref
+  val enableCanvas = if (dataSaverEnabled || isEpisode || isNothing || isCyberpunk || isSpiderMan) false else enableCanvasPref
 
   val shouldUseDarkButtonColors =
-    remember(playerBackground, useDarkTheme, isNothing, nothingTokens.isDark, isCyberpunk, cyberTokens.isDark) {
-      if (isCyberpunk) {
+    remember(playerBackground, useDarkTheme, isNothing, nothingTokens.isDark, isCyberpunk, cyberTokens.isDark, isSpiderMan, spiderTokens.isDark) {
+      if (isSpiderMan) {
+        spiderTokens.isDark
+      } else if (isCyberpunk) {
         cyberTokens.isDark
       } else if (isNothing) {
         nothingTokens.isDark
@@ -4261,20 +4268,25 @@ fun PlayerTopPill(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val pillContainerColor =
     when {
+      isSpiderMan -> spider.surface1
       isCyberpunk -> cyber.surface1
       isNothing -> tokens.surface1
       else -> Color.Transparent
     }
   val pillBorderColor =
     when {
+      isSpiderMan -> spider.glowBorder
       isCyberpunk -> cyber.glowBorder
       isNothing -> tokens.border
       else -> contentColor.copy(alpha = 0.28f)
     }
   val selectedBgColor =
     when {
+      isSpiderMan -> spider.accentRed.copy(alpha = 0.22f)
       isCyberpunk -> cyber.accentCyan.copy(alpha = 0.18f)
       isNothing -> tokens.surface2
       else -> Color.Transparent

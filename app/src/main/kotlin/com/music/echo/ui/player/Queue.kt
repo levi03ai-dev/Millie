@@ -147,6 +147,8 @@ import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.ShowMediaInfo
@@ -337,10 +339,12 @@ fun Queue(
       val nothingTokens = MaterialTheme.nothing
       val isCyberpunk = MaterialTheme.isCyberpunkTheme
       val cyber = MaterialTheme.cyberpunk
+      val isSpiderMan = MaterialTheme.isSpiderManTheme
+      val spider = MaterialTheme.spiderMan
       if (useNewPlayerDesign) {
 
         Row(
-          horizontalArrangement = Arrangement.spacedBy(if (isNothing || isCyberpunk) 8.dp else 6.dp),
+          horizontalArrangement = Arrangement.spacedBy(if (isNothing || isCyberpunk || isSpiderMan) 8.dp else 6.dp),
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.fillMaxWidth()
@@ -355,6 +359,7 @@ fun Queue(
           val iconSize = 24.dp
           val queueShape =
             when {
+              isSpiderMan -> spider.pillShape
               isCyberpunk -> cyber.pillShape
               isNothing -> CircleShape
               else ->
@@ -367,12 +372,14 @@ fun Queue(
             }
           val middleShape =
             when {
+              isSpiderMan -> spider.pillShape
               isCyberpunk -> cyber.pillShape
               isNothing -> CircleShape
               else -> RoundedCornerShape(3.dp)
             }
           val repeatShape =
             when {
+              isSpiderMan -> spider.pillShape
               isCyberpunk -> cyber.pillShape
               isNothing -> CircleShape
               else ->

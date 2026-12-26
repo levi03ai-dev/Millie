@@ -123,6 +123,7 @@ import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.playback.CastConnectionHandler
 import echo.music.iad1tya.playback.PlayerConnection
 import echo.music.iad1tya.ui.component.CyberpunkMiniProgressLine
+import echo.music.iad1tya.ui.component.SpiderManMiniProgressLine
 import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.Icon as MIcon
@@ -137,6 +138,8 @@ import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -204,6 +207,8 @@ fun MiniPlayer(
     val tokens = MaterialTheme.nothing
     val isCyberpunk = MaterialTheme.isCyberpunkTheme
     val cyber = MaterialTheme.cyberpunk
+    val isSpiderMan = MaterialTheme.isSpiderManTheme
+    val spider = MaterialTheme.spiderMan
     val miniPlayerBackground by
       rememberEnumPreference(
         MiniPlayerBackgroundStyleKey,
@@ -228,12 +233,14 @@ fun MiniPlayer(
     val useGlass =
       !isNothing &&
         !isCyberpunk &&
+        !isSpiderMan &&
         (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
           glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) &&
         isGlassSupported()
 
     val bgTint =
       when {
+        isSpiderMan -> spider.surface1
         isCyberpunk -> cyber.surface1
         isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
         useGlass -> Color.Transparent
@@ -243,6 +250,10 @@ fun MiniPlayer(
 
     val tabBarContentModifier =
       when {
+        isSpiderMan ->
+          Modifier.clip(spider.cardShape)
+            .background(bgTint)
+            .border(1.2.dp, androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(spider.accentRed, spider.accentCyan)), spider.cardShape)
         isCyberpunk ->
           Modifier.clip(cyber.cardShape)
             .background(bgTint)
@@ -345,16 +356,20 @@ private fun NewMiniPlayer(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
     !isNothing &&
       !isCyberpunk &&
+      !isSpiderMan &&
       (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
         glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) &&
       isGlassSupported()
   val bgTint =
     when {
-      isCyberpunk -> cyber.surface1
+      isSpiderMan -> spider.surface1
+        isCyberpunk -> cyber.surface1
       isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
       useGlass -> Color.Transparent
       pureBlack -> Color.Black
@@ -819,16 +834,20 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
     !isNothing &&
       !isCyberpunk &&
+      !isSpiderMan &&
       (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
         glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) &&
       isGlassSupported()
   val bgTint =
     when {
-      isCyberpunk -> cyber.surface1
+      isSpiderMan -> spider.surface1
+        isCyberpunk -> cyber.surface1
       isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
       useGlass -> Color.Transparent
       pureBlack -> Color.Black
@@ -977,7 +996,12 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
           } else baseModifier
         },
   ) {
-    if (isCyberpunk) {
+    if (isSpiderMan) {
+      SpiderManMiniProgressLine(
+        progress = progressState.progress,
+        modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+      )
+    } else if (isCyberpunk) {
       CyberpunkMiniProgressLine(
         progress = progressState.progress,
         modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),

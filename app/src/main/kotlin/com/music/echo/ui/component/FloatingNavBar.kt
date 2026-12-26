@@ -39,7 +39,9 @@ import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 
 /**
  * The iOS 26 style floating navigation bar, an alternative to [AppNavigationBar].
@@ -71,11 +73,15 @@ fun AppFloatingNavBar(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val glassConfig = LocalGlassEffectConfig.current
-  val useGlass = !isNothing && !isCyberpunk && glassConfig.isEnabledFor(GlassComponent.NAV_BAR)
+  val useGlass =
+    !isNothing && !isCyberpunk && !isSpiderMan && glassConfig.isEnabledFor(GlassComponent.NAV_BAR)
 
   val backgroundColor =
     when {
+      isSpiderMan -> spider.surface1
       isCyberpunk -> cyber.surface1
       isNothing -> tokens.surface1
       useGlass -> Color.Transparent
@@ -94,6 +100,7 @@ fun AppFloatingNavBar(
 
   val selectedContentColor =
     when {
+      isSpiderMan -> spider.accentRed
       isCyberpunk -> cyber.accentCyan
       isNothing -> tokens.textPrimary
       useGlass -> adaptiveTextColor
@@ -103,6 +110,7 @@ fun AppFloatingNavBar(
 
   val unselectedContentColor =
     when {
+      isSpiderMan -> spider.textSecondary
       isCyberpunk -> cyber.textSecondary
       isNothing -> tokens.textSecondary
       useGlass -> adaptiveTextColor.copy(alpha = 0.65f)
@@ -112,6 +120,7 @@ fun AppFloatingNavBar(
 
   val tabBarContentModifier =
     when {
+      isSpiderMan -> Modifier.spiderManGlitchBorder(spider.cardShape, highlighted = true)
       isCyberpunk -> Modifier.border(1.dp, cyber.glowBorder, cyber.cardShape)
       isNothing -> Modifier.border(1.dp, tokens.border, RoundedCornerShape(percent = 50))
       useGlass ->

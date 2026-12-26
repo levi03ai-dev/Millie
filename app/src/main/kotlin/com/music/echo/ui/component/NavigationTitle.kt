@@ -30,10 +30,13 @@ import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 
 @Composable
 fun NavigationTitle(
@@ -48,6 +51,8 @@ fun NavigationTitle(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -56,22 +61,27 @@ fun NavigationTitle(
         .fillMaxWidth()
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
         .clickable(enabled = onClick != null) { onClick?.invoke() }
-        .padding(horizontal = if (isNothing || isCyberpunk) 16.dp else 12.dp, vertical = 12.dp),
+        .padding(
+          horizontal = if (isNothing || isCyberpunk || isSpiderMan) 16.dp else 12.dp,
+          vertical = 12.dp,
+        ),
   ) {
     thumbnail?.invoke()
 
     Column(verticalArrangement = Arrangement.Center, modifier = Modifier.weight(1f)) {
       label?.let { label ->
         Text(
-          text = if (isNothing || isCyberpunk) label.uppercase() else label,
+          text = if (isNothing || isCyberpunk || isSpiderMan) label.uppercase() else label,
           style =
             when {
+              isSpiderMan -> SpiderManTextStyles.badge
               isCyberpunk -> CyberpunkTextStyles.monoBadge
               isNothing -> NothingTextStyles.monoBadge
               else -> MaterialTheme.typography.labelMedium
             },
           color =
             when {
+              isSpiderMan -> spider.accentCyan
               isCyberpunk -> cyber.accentCyan
               isNothing -> tokens.textSecondary
               else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -81,7 +91,24 @@ fun NavigationTitle(
         )
       }
 
-      if (isCyberpunk) {
+      if (isSpiderMan) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            text = title.uppercase(),
+            style = SpiderManTextStyles.screenTitle,
+            color = spider.textPrimary,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+          )
+          Box(modifier = Modifier.weight(1f)) {
+            SpiderManDivider(color = spider.border)
+          }
+        }
+      } else if (isCyberpunk) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(10.dp),

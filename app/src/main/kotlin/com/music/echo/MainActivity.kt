@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import echo.music.iad1tya.ui.component.cyberpunkScanlines
 import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.spiderMan
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
@@ -784,9 +785,14 @@ class MainActivity : ComponentActivity() {
         echo.music.iad1tya.constants.IsCyberpunkThemeKey,
         defaultValue = false,
       )
+    val isSpiderManTheme by
+      rememberPreference(
+        echo.music.iad1tya.constants.IsSpiderManThemeKey,
+        defaultValue = false,
+      )
     val pureBlack =
-      remember(pureBlackEnabled, useDarkTheme, isNothingTheme, isCyberpunkTheme) {
-        (pureBlackEnabled || isNothingTheme || isCyberpunkTheme) && useDarkTheme
+      remember(pureBlackEnabled, useDarkTheme, isNothingTheme, isCyberpunkTheme, isSpiderManTheme) {
+        (pureBlackEnabled || isNothingTheme || isCyberpunkTheme || isSpiderManTheme) && useDarkTheme
       }
     val isMonochrome by rememberPreference(IsMonochromeThemeKey, defaultValue = false)
 
@@ -804,11 +810,13 @@ class MainActivity : ComponentActivity() {
       selectedThemeColor,
       isNothingTheme,
       isCyberpunkTheme,
+      isSpiderManTheme,
     ) {
       val connection = playerConnection
       if (
         isNothingTheme ||
           isCyberpunkTheme ||
+          isSpiderManTheme ||
           !enableAlbumArtThemeRecoloring ||
           !isEffectivelyPlaying ||
           connection == null
@@ -854,6 +862,7 @@ class MainActivity : ComponentActivity() {
       isMonochrome = isMonochrome,
       isNothingTheme = isNothingTheme,
       isCyberpunkTheme = isCyberpunkTheme,
+      isSpiderManTheme = isSpiderManTheme,
       themeColor = themeColor,
     ) {
       val hapticHelper = rememberHapticHelper()
@@ -885,12 +894,14 @@ class MainActivity : ComponentActivity() {
       }
       val nothingTokens = MaterialTheme.nothing
       val cyberTokens = MaterialTheme.cyberpunk
+      val spiderTokens = MaterialTheme.spiderMan
       val scanlineModifier = if (isCyberpunkTheme) Modifier.cyberpunkScanlines() else Modifier
       BoxWithConstraints(
         modifier =
           Modifier.fillMaxSize()
             .background(
               when {
+                isSpiderManTheme -> spiderTokens.canvas
                 isCyberpunkTheme -> cyberTokens.canvas
                 isNothingTheme -> nothingTokens.canvas
                 pureBlack -> Color.Black

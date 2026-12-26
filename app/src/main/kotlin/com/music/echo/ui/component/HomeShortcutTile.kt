@@ -32,7 +32,9 @@ import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.utils.resize
 
 /** Compact tile for the shortcut grid at the top of Home: cover on the left, title on the right. */
@@ -48,8 +50,11 @@ fun HomeShortcutTile(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   val tileShape =
     when {
+      isSpiderMan -> spider.cardShape
       isCyberpunk -> cyber.cardShape
       isNothing -> RoundedCornerShape(16.dp)
       else -> RoundedCornerShape(8.dp)
@@ -63,6 +68,8 @@ fun HomeShortcutTile(
         .clip(tileShape)
         .background(
           when {
+            isSpiderMan && isActive -> spider.surface2
+            isSpiderMan -> spider.surface1
             isCyberpunk && isActive -> cyber.surface2
             isCyberpunk -> cyber.surface1
             isNothing && isActive -> tokens.surface2
@@ -73,8 +80,8 @@ fun HomeShortcutTile(
         )
         .then(
           when {
-            isCyberpunk ->
-              Modifier.cyberpunkNeonBorder(tileShape, highlighted = isActive)
+            isSpiderMan -> Modifier.spiderManGlitchBorder(tileShape, highlighted = isActive)
+            isCyberpunk -> Modifier.cyberpunkNeonBorder(tileShape, highlighted = isActive)
             isNothing ->
               Modifier.border(
                 1.dp,
@@ -93,13 +100,15 @@ fun HomeShortcutTile(
         Modifier.size(56.dp)
           .clip(
             when {
-              isCyberpunk -> androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp)
+              isSpiderMan || isCyberpunk ->
+                androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp)
               isNothing -> RoundedCornerShape(14.dp)
               else -> RoundedCornerShape(8.dp)
             }
           )
           .background(
             when {
+              isSpiderMan -> spider.surface2
               isCyberpunk -> cyber.surface2
               isNothing -> tokens.surface2
               else -> MaterialTheme.colorScheme.surfaceVariant
@@ -109,11 +118,14 @@ fun HomeShortcutTile(
     Text(
       text = item.title,
       style =
-        if (isNothing || isCyberpunk) NothingTextStyles.trackTitle.copy(fontSize = 13.sp)
+        if (isNothing || isCyberpunk || isSpiderMan)
+          NothingTextStyles.trackTitle.copy(fontSize = 13.sp)
         else MaterialTheme.typography.labelLarge,
       fontWeight = FontWeight.Bold,
       color =
         when {
+          isSpiderMan && isActive -> spider.accentRed
+          isSpiderMan -> spider.textPrimary
           isCyberpunk && isActive -> cyber.accentCyan
           isCyberpunk -> cyber.textPrimary
           isNothing -> tokens.textPrimary
@@ -130,27 +142,35 @@ fun HomeShortcutTile(
     ) {
       when {
         isActive && isPlaying ->
-          if (isNothing) {
-            NothingDotEqualizer(
-              isPlaying = true,
-              columns = 3,
-              rows = 4,
-              dotSize = 2.5.dp,
-              dotSpacing = 1.5.dp,
-            )
-          } else {
-            Icon(
-              painter = painterResource(R.drawable.volume_up),
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(16.dp),
-            )
+          when {
+            isSpiderMan ->
+              SpiderManEqualizer(isPlaying = true, bars = 3, barWidth = 2.5.dp, barSpacing = 1.5.dp)
+            isNothing ->
+              NothingDotEqualizer(
+                isPlaying = true,
+                columns = 3,
+                rows = 4,
+                dotSize = 2.5.dp,
+                dotSpacing = 1.5.dp,
+              )
+            else ->
+              Icon(
+                painter = painterResource(R.drawable.volume_up),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+              )
           }
         isPinned ->
           Icon(
             painter = painterResource(R.drawable.ic_push_pin),
             contentDescription = null,
-            tint = if (isNothing) NothingRed else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint =
+              when {
+                isSpiderMan -> spider.accentRed
+                isNothing -> NothingRed
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+              },
             modifier = Modifier.size(14.dp),
           )
       }

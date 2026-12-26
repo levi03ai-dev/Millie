@@ -58,10 +58,13 @@ import echo.music.iad1tya.ui.screens.OptionStats
 import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 
 @Composable
 fun <E> ChipsRow(
@@ -76,6 +79,8 @@ fun <E> ChipsRow(
   val tokens = MaterialTheme.nothing
   val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val cyber = MaterialTheme.cyberpunk
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   Row(
     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     modifier =
@@ -109,9 +114,10 @@ fun <E> ChipsRow(
       FilterChip(
         label = {
           Text(
-            text = if (isNothing || isCyberpunk) label.uppercase() else label,
+            text = if (isNothing || isCyberpunk || isSpiderMan) label.uppercase() else label,
             style =
               when {
+                isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
                 isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
                 isNothing -> NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
                 else -> MaterialTheme.typography.labelLarge
@@ -121,6 +127,14 @@ fun <E> ChipsRow(
         selected = isSelected,
         colors =
           when {
+            isSpiderMan ->
+              FilterChipDefaults.filterChipColors(
+                containerColor = spider.surface1,
+                labelColor = spider.textSecondary,
+                selectedContainerColor = spider.accentRed.copy(alpha = 0.22f),
+                selectedLabelColor = spider.textPrimary,
+                selectedLeadingIconColor = spider.accentCyan,
+              )
             isCyberpunk ->
               FilterChipDefaults.filterChipColors(
                 containerColor = cyber.surface1,
@@ -149,6 +163,11 @@ fun <E> ChipsRow(
         leadingIcon =
           if (isSelected) {
             when {
+              isSpiderMan -> {
+                {
+                  Box(modifier = Modifier.size(6.dp).background(spider.accentCyan))
+                }
+              }
               isCyberpunk -> {
                 {
                   Box(modifier = Modifier.size(6.dp).background(cyber.accentYellow))
@@ -174,12 +193,15 @@ fun <E> ChipsRow(
           },
         shape =
           when {
+            isSpiderMan -> spider.pillShape
             isCyberpunk -> cyber.pillShape
             isNothing -> CircleShape
             else -> RoundedCornerShape(cornerRadius)
           },
         border =
           when {
+            isSpiderMan ->
+              BorderStroke(1.dp, if (isSelected) spider.accentRed else spider.border)
             isCyberpunk ->
               BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
             isNothing ->
@@ -189,8 +211,13 @@ fun <E> ChipsRow(
         modifier =
           Modifier
             .then(
-              if (isCyberpunk && isSelected) Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = true)
-              else Modifier
+              when {
+                isSpiderMan && isSelected ->
+                  Modifier.spiderManGlitchBorder(spider.pillShape, highlighted = true)
+                isCyberpunk && isSelected ->
+                  Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = true)
+                else -> Modifier
+              }
             )
             .animateContentSize(
             animationSpec =

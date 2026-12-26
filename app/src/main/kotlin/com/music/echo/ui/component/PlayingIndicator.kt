@@ -29,6 +29,7 @@ import echo.music.iad1tya.constants.ThumbnailCornerRadius
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
 import kotlin.random.Random
 import kotlinx.coroutines.delay
@@ -42,6 +43,16 @@ fun PlayingIndicator(
   barWidth: Dp = 4.dp,
   cornerRadius: Dp = ThumbnailCornerRadius,
 ) {
+  if (androidx.compose.material3.MaterialTheme.isSpiderManTheme) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+      SpiderManEqualizer(
+        isPlaying = true,
+        bars = bars.coerceIn(3, 5),
+      )
+    }
+    return
+  }
+
   if (androidx.compose.material3.MaterialTheme.isCyberpunkTheme) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
       CyberpunkNeonEqualizer(
@@ -116,7 +127,9 @@ fun PlayingIndicatorBox(
       modifier = modifier,
     ) {
       if (playWhenReady) {
-        if (androidx.compose.material3.MaterialTheme.isCyberpunkTheme) {
+        if (androidx.compose.material3.MaterialTheme.isSpiderManTheme) {
+          SpiderManEqualizer(isPlaying = true)
+        } else if (androidx.compose.material3.MaterialTheme.isCyberpunkTheme) {
           CyberpunkNeonEqualizer(isPlaying = true)
         } else if (androidx.compose.material3.MaterialTheme.isNothingTheme) {
           NothingDotEqualizer(
