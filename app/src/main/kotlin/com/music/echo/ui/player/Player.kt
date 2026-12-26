@@ -355,9 +355,7 @@ fun BottomSheetPlayer(
     mediaMetadata?.let { metadata ->
       val durationMs = maxOf(playerConnection.displayDuration, metadata.duration * 1000L)
       PodcastProgress.get(metadata.id) != null ||
-        PodcastProgress.isEpisode(metadata, durationMs) ||
-        metadata.musicVideoType == MUSIC_VIDEO_TYPE_PODCAST_EPISODE ||
-        metadata.artists.any { it.id?.startsWith(PODCAST_BROWSE_PREFIX) == true }
+        PodcastProgress.isEpisode(metadata, durationMs)
     } == true
   val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
 
@@ -3116,7 +3114,7 @@ fun BottomSheetPlayer(
             fadeOut(),
       ) {
         Column {
-          if (isEpisode) {
+          if (isEpisode && showSeekButtons) {
             EpisodeControls(
               enabled =
                 !isListenTogetherGuest &&
@@ -3347,72 +3345,114 @@ fun BottomSheetPlayer(
                   label = "rotation",
                 )
 
-              FilledIconButton(
-                onClick = {
-                  if (isListenTogetherGuest) {
-                    playerConnection.toggleMute()
-                    return@FilledIconButton
-                  }
-                  if (isCasting) {
-                    if (castIsPlaying) {
-                      castHandler?.pause()
+              if (isSpiderMan) {
+                echo.music.iad1tya.ui.component.SpiderManPlayPauseButton(
+                  isPlaying = effectiveIsPlaying,
+                  size = mainButtonSize,
+                  iconSize = if (showSeekButtons) 30.dp else 36.dp,
+                  containerColor = spiderTokens.accentRed,
+                  contentColor = Color.White,
+                  webColor = Color.White.copy(alpha = 0.36f),
+                  shadowColor = spiderTokens.accentRed.copy(alpha = if (spiderTokens.isDark) 0.62f else 0.48f),
+                  outlineColor = spiderTokens.inkBorder,
+                  offsetDp = 3.dp,
+                  iconResOverride =
+                    if (isListenTogetherGuest) {
+                      if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                    } else if (!isLanRemote && playbackState == STATE_ENDED) {
+                      R.drawable.replay
                     } else {
-                      castHandler?.play()
-                    }
-                  } else if (!isLanRemote && playbackState == STATE_ENDED) {
-                    playerConnection.player.seekTo(0, 0)
-                    playerConnection.player.playWhenReady = true
-                  } else {
-                    playerConnection.togglePlayPause()
-                  }
-                },
-                shape =
-                  if (!isNothing && wavyPlayPause && cookieIndent > 0f)
-                    WavyShape(9, cookieIndent, rotation)
-                  else mainButtonSquircle,
-                interactionSource = playPauseInteractionSource,
-                colors =
-                  IconButtonDefaults.filledIconButtonColors(
-                    containerColor = textButtonColor,
-                    contentColor = iconButtonColor,
-                  ),
-                modifier =
-                  Modifier.size(mainButtonSize)
-                    .then(
-                      if (isNothing && effectiveIsPlaying) {
-                        Modifier.border(2.dp, NothingRed, CircleShape).padding(3.dp)
-                      } else {
-                        Modifier
-                      },
-                    )
-                    .graphicsLayer {
-                      scaleX = playPauseScale
-                      scaleY = playPauseScale
+                      null
                     },
-              ) {
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.Center,
-                ) {
-                  Icon(
-                    painter =
-                      painterResource(
-                        if (isListenTogetherGuest) {
-                          if (isMuted) R.drawable.volume_off else R.drawable.volume_up
-                        } else {
-                          if (effectiveIsPlaying) R.drawable.pause else R.drawable.play
-                        },
-                      ),
-                    contentDescription =
-                      if (isListenTogetherGuest) {
-                        if (isMuted) stringResource(R.string.unmute)
-                        else stringResource(R.string.mute)
+                  contentDescription =
+                    if (isListenTogetherGuest) {
+                      if (isMuted) stringResource(R.string.unmute)
+                      else stringResource(R.string.mute)
+                    } else {
+                      if (effectiveIsPlaying) stringResource(R.string.pause)
+                      else stringResource(R.string.play)
+                    },
+                  onClick = {
+                    if (isListenTogetherGuest) {
+                      playerConnection.toggleMute()
+                    } else if (isCasting) {
+                      if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+                    } else if (!isLanRemote && playbackState == STATE_ENDED) {
+                      playerConnection.player.seekTo(0, 0)
+                      playerConnection.player.playWhenReady = true
+                    } else {
+                      playerConnection.togglePlayPause()
+                    }
+                  },
+                )
+              } else {
+                FilledIconButton(
+                  onClick = {
+                    if (isListenTogetherGuest) {
+                      playerConnection.toggleMute()
+                      return@FilledIconButton
+                    }
+                    if (isCasting) {
+                      if (castIsPlaying) {
+                        castHandler?.pause()
                       } else {
-                        if (effectiveIsPlaying) stringResource(R.string.pause)
-                        else stringResource(R.string.play)
+                        castHandler?.play()
+                      }
+                    } else if (!isLanRemote && playbackState == STATE_ENDED) {
+                      playerConnection.player.seekTo(0, 0)
+                      playerConnection.player.playWhenReady = true
+                    } else {
+                      playerConnection.togglePlayPause()
+                    }
+                  },
+                  shape =
+                    if (!isNothing && wavyPlayPause && cookieIndent > 0f)
+                      WavyShape(9, cookieIndent, rotation)
+                    else mainButtonSquircle,
+                  interactionSource = playPauseInteractionSource,
+                  colors =
+                    IconButtonDefaults.filledIconButtonColors(
+                      containerColor = textButtonColor,
+                      contentColor = iconButtonColor,
+                    ),
+                  modifier =
+                    Modifier.size(mainButtonSize)
+                      .then(
+                        if (isNothing && effectiveIsPlaying) {
+                          Modifier.border(2.dp, NothingRed, CircleShape).padding(3.dp)
+                        } else {
+                          Modifier
+                        },
+                      )
+                      .graphicsLayer {
+                        scaleX = playPauseScale
+                        scaleY = playPauseScale
                       },
-                    modifier = Modifier.size(if (showSeekButtons) 30.dp else 36.dp),
-                  )
+                ) {
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                  ) {
+                    Icon(
+                      painter =
+                        painterResource(
+                          if (isListenTogetherGuest) {
+                            if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                          } else {
+                            if (effectiveIsPlaying) R.drawable.pause else R.drawable.play
+                          },
+                        ),
+                      contentDescription =
+                        if (isListenTogetherGuest) {
+                          if (isMuted) stringResource(R.string.unmute)
+                          else stringResource(R.string.mute)
+                        } else {
+                          if (effectiveIsPlaying) stringResource(R.string.pause)
+                          else stringResource(R.string.play)
+                        },
+                      modifier = Modifier.size(if (showSeekButtons) 30.dp else 36.dp),
+                    )
+                  }
                 }
               }
 

@@ -2,8 +2,13 @@ package echo.music.iad1tya.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -20,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -27,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,18 +55,22 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.theme.SpiderManMotion
 import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.spiderMan
@@ -541,10 +552,8 @@ fun Modifier.spiderManComicBorder(
   val shadowColor =
     shadowColorOverride
       ?: when {
-        highlighted && tokens.isDark -> tokens.accentCyan.copy(alpha = 0.78f)
-        highlighted -> tokens.inkBorder
-        tokens.isDark -> tokens.accentRed.copy(alpha = 0.50f)
-        else -> tokens.inkBorder.copy(alpha = 0.90f)
+        highlighted -> tokens.accentRed.copy(alpha = if (tokens.isDark) 0.80f else 0.72f)
+        else -> tokens.accentRed.copy(alpha = if (tokens.isDark) 0.52f else 0.55f)
       }
   val outlineColor =
     outlineColorOverride
@@ -612,6 +621,150 @@ fun Modifier.spiderManWebCorner(
         drawLine(color = lineColor, start = p1, end = p2, strokeWidth = 0.9.dp.toPx())
       }
     }
+  }
+}
+
+/**
+ * Animated circular Spider-Web Play/Pause button (replaces Material's star/cookie wavy blob).
+ * Features 8 fine radial silk spokes, 2 scalloped concentric web rings that slowly spin & breathe
+ * while playing, a crisp dark ink rim, a bold red comic offset shadow, and a centered Play/Pause glyph.
+ */
+@Composable
+fun SpiderManPlayPauseButton(
+  isPlaying: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  size: Dp = 64.dp,
+  iconSize: Dp = size * 0.46f,
+  containerColor: Color = MaterialTheme.spiderMan.accentRed,
+  contentColor: Color = Color.White,
+  webColor: Color = Color.White.copy(alpha = 0.34f),
+  shadowColor: Color = MaterialTheme.spiderMan.accentRed.copy(alpha = 0.52f),
+  outlineColor: Color = MaterialTheme.spiderMan.inkBorder,
+  offsetDp: Dp = 2.5.dp,
+  iconResOverride: Int? = null,
+  contentDescription: String? = null,
+) {
+  val infiniteTransition = rememberInfiniteTransition(label = "spiderWebPlayPause")
+  val rawRotation by
+    infiniteTransition.animateFloat(
+      initialValue = 0f,
+      targetValue = 360f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(durationMillis = 12000, easing = LinearEasing),
+          repeatMode = RepeatMode.Restart,
+        ),
+      label = "spiderWebRotation",
+    )
+  val webPulse by
+    infiniteTransition.animateFloat(
+      initialValue = 0.92f,
+      targetValue = 1.04f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(durationMillis = 1400),
+          repeatMode = RepeatMode.Reverse,
+        ),
+      label = "spiderWebPulse",
+    )
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val pressScale by
+    animateFloatAsState(
+      targetValue = if (isPressed) 0.93f else 1f,
+      animationSpec = SpiderManMotion.snappySpring(),
+      label = "spiderPlayPress",
+    )
+  val activeAlpha by
+    animateFloatAsState(
+      targetValue = if (isPlaying) 1f else 0.58f,
+      animationSpec = tween(220),
+      label = "spiderWebAlpha",
+    )
+
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      modifier
+        .size(size)
+        .graphicsLayer {
+          scaleX = pressScale
+          scaleY = pressScale
+        }
+        .spiderManComicBorder(
+          shape = CircleShape,
+          highlighted = true,
+          offsetDp = offsetDp,
+          strokeWidthDp = if (size >= 56.dp) 2.dp else 1.5.dp,
+          shadowColorOverride = shadowColor,
+          outlineColorOverride = outlineColor,
+        )
+        .clip(CircleShape)
+        .background(containerColor)
+        .clickable(
+          interactionSource = interactionSource,
+          indication = null,
+          role = Role.Button,
+          onClick = onClick,
+        ),
+  ) {
+    // Rotating geometric spider-web overlay inside the circular button
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      val cx = this.size.width / 2f
+      val cy = this.size.height / 2f
+      val baseR = (this.size.minDimension / 2f) * (if (isPlaying) webPulse else 0.95f)
+      val strokeW = (if (this.size.minDimension >= 120f) 1.5.dp else 1.dp).toPx()
+      val spokes = 8
+      val angleStep = (2.0 * PI) / spokes
+      val tint = webColor.copy(alpha = webColor.alpha * activeAlpha)
+
+      rotate(degrees = if (isPlaying) rawRotation else 15f, pivot = Offset(cx, cy)) {
+        // Radial silk spokes
+        for (i in 0 until spokes) {
+          val a = i * angleStep
+          drawLine(
+            color = tint,
+            start = Offset(cx, cy),
+            end =
+              Offset(
+                cx + cos(a).toFloat() * baseR * 1.05f,
+                cy + sin(a).toFloat() * baseR * 1.05f,
+              ),
+            strokeWidth = strokeW,
+          )
+        }
+        // 2 concentric scalloped web rings
+        val path = Path()
+        listOf(0.56f, 0.86f).forEach { factor ->
+          path.reset()
+          val r = baseR * factor
+          val dip = r * 0.84f
+          for (i in 0 until spokes) {
+            val a1 = i * angleStep
+            val a2 = (i + 1) * angleStep
+            val aMid = (a1 + a2) / 2.0
+            val p1 = Offset(cx + cos(a1).toFloat() * r, cy + sin(a1).toFloat() * r)
+            val p2 = Offset(cx + cos(a2).toFloat() * r, cy + sin(a2).toFloat() * r)
+            val ctrl = Offset(cx + cos(aMid).toFloat() * dip, cy + sin(aMid).toFloat() * dip)
+            if (i == 0) path.moveTo(p1.x, p1.y)
+            path.quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
+          }
+          path.close()
+          drawPath(path = path, color = tint, style = Stroke(width = strokeW))
+        }
+      }
+    }
+
+    Icon(
+      painter =
+        painterResource(
+          iconResOverride ?: if (isPlaying) R.drawable.pause else R.drawable.play,
+        ),
+      contentDescription = contentDescription,
+      tint = contentColor,
+      modifier = Modifier.size(iconSize),
+    )
   }
 }
 

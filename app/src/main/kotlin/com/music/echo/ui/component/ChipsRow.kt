@@ -9,7 +9,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,9 +102,51 @@ fun <E> ChipsRow(
     chips.forEach { (value, label) ->
       val isSelected = currentValue == value
 
+      if (isSpiderMan) {
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.height(30.dp)
+              .spiderManComicBorder(
+                shape = CircleShape,
+                highlighted = isSelected,
+                offsetDp = 1.8.dp,
+                strokeWidthDp = if (isSelected) 1.6.dp else 1.4.dp,
+                shadowColorOverride =
+                  if (isSelected) spider.accentRed.copy(alpha = if (spider.isDark) 0.72f else 0.55f)
+                  else spider.accentRed.copy(alpha = if (spider.isDark) 0.42f else 0.48f),
+                outlineColorOverride =
+                  if (isSelected) spider.inkBorder else spider.inkBorder,
+              )
+              .clip(CircleShape)
+              .background(if (isSelected) spider.accentRed else spider.surface1)
+              .clickable { onValueUpdate(value) }
+              .padding(horizontal = 12.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            if (isSelected) {
+              Box(
+                modifier = Modifier.size(6.dp).clip(CircleShape).background(spider.accentCyan),
+              )
+            }
+            Text(
+              text = label.uppercase(),
+              style = SpiderManTextStyles.badge.copy(fontSize = 10.5.sp),
+              color = if (isSelected) Color.White else spider.textPrimary,
+              maxLines = 1,
+            )
+          }
+        }
+        Spacer(Modifier.width(9.dp))
+        return@forEach
+      }
+
       val cornerRadius by
         animateDpAsState(
-          targetValue = if (isNothing || isSpiderMan) 999.dp else 12.dp,
+          targetValue = if (isNothing) 999.dp else 12.dp,
           animationSpec =
             spring(
               dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -114,10 +158,9 @@ fun <E> ChipsRow(
       FilterChip(
         label = {
           Text(
-            text = if (isNothing || isCyberpunk || isSpiderMan) label.uppercase() else label,
+            text = if (isNothing || isCyberpunk) label.uppercase() else label,
             style =
               when {
-                isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
                 isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
                 isNothing -> NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
                 else -> MaterialTheme.typography.labelLarge
@@ -127,14 +170,6 @@ fun <E> ChipsRow(
         selected = isSelected,
         colors =
           when {
-            isSpiderMan ->
-              FilterChipDefaults.filterChipColors(
-                containerColor = spider.surface1,
-                labelColor = spider.textPrimary,
-                selectedContainerColor = spider.accentRed,
-                selectedLabelColor = Color.White,
-                selectedLeadingIconColor = spider.accentCyan,
-              )
             isCyberpunk ->
               FilterChipDefaults.filterChipColors(
                 containerColor = cyber.surface1,
@@ -163,16 +198,6 @@ fun <E> ChipsRow(
         leadingIcon =
           if (isSelected) {
             when {
-              isSpiderMan -> {
-                {
-                  Box(
-                    modifier =
-                      Modifier.size(7.dp)
-                        .clip(CircleShape)
-                        .background(spider.accentCyan),
-                  )
-                }
-              }
               isCyberpunk -> {
                 {
                   Box(modifier = Modifier.size(6.dp).background(cyber.accentYellow))
@@ -198,14 +223,12 @@ fun <E> ChipsRow(
           },
         shape =
           when {
-            isSpiderMan -> CircleShape
             isCyberpunk -> cyber.pillShape
             isNothing -> CircleShape
             else -> RoundedCornerShape(cornerRadius)
           },
         border =
           when {
-            isSpiderMan -> null
             isCyberpunk ->
               BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
             isNothing ->
@@ -215,24 +238,11 @@ fun <E> ChipsRow(
         modifier =
           Modifier
             .then(
-              when {
-                isSpiderMan ->
-                  Modifier.spiderManComicBorder(
-                    shape = CircleShape,
-                    highlighted = isSelected,
-                    offsetDp = if (isSelected) 2.5.dp else 1.5.dp,
-                    strokeWidthDp = if (isSelected) 1.8.dp else 1.4.dp,
-                    shadowColorOverride =
-                      if (isSelected) {
-                        if (spider.isDark) spider.accentCyan else spider.inkBorder
-                      } else null,
-                    outlineColorOverride =
-                      if (isSelected && !spider.isDark) spider.inkBorder else null,
-                  )
-                isCyberpunk && isSelected ->
-                  Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = true)
-                else -> Modifier
-              }
+              if (isCyberpunk && isSelected) {
+                Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = true)
+              } else {
+                Modifier
+              },
             )
             .animateContentSize(
             animationSpec =
@@ -243,7 +253,7 @@ fun <E> ChipsRow(
           ),
       )
 
-      Spacer(Modifier.width(if (isSpiderMan) 10.dp else 8.dp))
+      Spacer(Modifier.width(8.dp))
     }
   }
 }
@@ -564,9 +574,9 @@ fun <Int> ChoiceChipsRow(
                       offsetDp = if (isSelected) 2.5.dp else 1.5.dp,
                       strokeWidthDp = if (isSelected) 1.8.dp else 1.4.dp,
                       shadowColorOverride =
-                        if (isSelected) {
-                          if (spider.isDark) spider.accentCyan else spider.inkBorder
-                        } else null,
+                        if (isSelected)
+                          spider.accentRed.copy(alpha = if (spider.isDark) 0.72f else 0.55f)
+                        else null,
                       outlineColorOverride =
                         if (isSelected && !spider.isDark) spider.inkBorder else null,
                     )

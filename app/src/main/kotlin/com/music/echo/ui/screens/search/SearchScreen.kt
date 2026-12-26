@@ -250,7 +250,7 @@ fun SearchScreen(
                         offsetDp = 1.5.dp,
                         strokeWidthDp = 1.4.dp,
                         shadowColorOverride =
-                          if (spider.isDark) spider.accentCyan else spider.inkBorder,
+                          spider.accentRed.copy(alpha = if (spider.isDark) 0.72f else 0.55f),
                       )
                       .clip(CircleShape)
                       .background(spider.accentRed),

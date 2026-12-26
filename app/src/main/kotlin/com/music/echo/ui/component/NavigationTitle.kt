@@ -163,17 +163,10 @@ fun NavigationTitle(
             shape = CircleShape,
             color = spider.accentRed,
             contentColor = androidx.compose.ui.graphics.Color.White,
+            border = BorderStroke(1.4.dp, spider.inkBorder),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
-            modifier =
-              Modifier.size(36.dp).spiderManComicBorder(
-                shape = CircleShape,
-                highlighted = true,
-                offsetDp = 2.dp,
-                strokeWidthDp = 1.6.dp,
-                shadowColorOverride = if (spider.isDark) spider.accentCyan else spider.inkBorder,
-                outlineColorOverride = if (spider.isDark) spider.inkBorder else spider.inkBorder,
-              ),
+            modifier = Modifier.size(34.dp),
           ) {
             Box(contentAlignment = Alignment.Center) {
               Icon(

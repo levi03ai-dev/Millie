@@ -222,11 +222,14 @@ fun FloatingNavigationToolbar(
       if (measuredFullWidth > 0.dp) measuredFullWidth.coerceAtMost(maxAvailableWidth)
       else maxAvailableWidth
 
+    val spiderBarSize = 52.dp
+    val collapsedTargetSize = if (isSpiderMan) spiderBarSize else MiniPlayerHeight
     val isMorphing = collapseProgress > 0f
-    val currentWidth = lerp(effectiveFullWidth, MiniPlayerHeight, collapseProgress)
-    val currentHeight = lerp(NavigationBarHeight, MiniPlayerHeight, collapseProgress)
+    val currentWidth = lerp(effectiveFullWidth, collapsedTargetSize, collapseProgress)
+    val currentHeight = lerp(NavigationBarHeight, collapsedTargetSize, collapseProgress)
     val expandedXOffset = ((maxWidth - effectiveFullWidth) / 2f).coerceAtLeast(0.dp)
     val currentXOffset = lerp(expandedXOffset, 0.dp, collapseProgress)
+    val searchScreen = remember(items) { items.firstOrNull { it == Screens.Search } }
 
     Box(
       modifier = Modifier.fillMaxSize(),
@@ -319,9 +322,45 @@ fun FloatingNavigationToolbar(
               painter = painterResource(activeScreen.iconIdActive),
               contentDescription = stringResource(activeScreen.titleId),
               tint = floatingToolbarSelectedItemContentColor(pureBlack),
-              modifier = Modifier.size(24.dp),
+              modifier = Modifier.size(if (isSpiderMan) 22.dp else 24.dp),
             )
           }
+        }
+      }
+
+      // In Spider-Verse collapsed mode, show a matching Search button on the right so the
+      // slimmer MiniPlayer sits dead-center between Home (left) and Search (right).
+      val rightAlpha = ((collapseProgress - 0.35f) / 0.65f).coerceIn(0f, 1f)
+      if (isSpiderMan && searchScreen != null && rightAlpha > 0.01f) {
+        Box(
+          modifier =
+            Modifier.align(Alignment.BottomEnd)
+              .size(spiderBarSize)
+              .graphicsLayer {
+                alpha = rightAlpha
+                val s = 0.78f + 0.22f * rightAlpha
+                scaleX = s
+                scaleY = s
+              }
+              .spiderManComicBorder(
+                shape = toolbarShape,
+                highlighted = true,
+                offsetDp = 2.5.dp,
+                strokeWidthDp = 1.8.dp,
+              )
+              .clip(toolbarShape)
+              .background(toolbarContainerColor)
+              .clickable(enabled = isCollapsed) {
+                onItemClick(searchScreen, isSelected(searchScreen))
+              },
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            painter = painterResource(searchScreen.iconIdActive),
+            contentDescription = stringResource(searchScreen.titleId),
+            tint = spider.accentRed,
+            modifier = Modifier.size(22.dp),
+          )
         }
       }
     }

@@ -64,7 +64,9 @@ import echo.music.iad1tya.extensions.togglePlayPause
 import echo.music.iad1tya.ui.component.NothingCircularProgressArtwork
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.abs
 import kotlin.math.exp
@@ -334,7 +336,50 @@ fun FloatingMiniPlayer(
         }
       }
 
-      if (isNothing) {
+      val isSpiderMan = MaterialTheme.isSpiderManTheme
+      val spider = MaterialTheme.spiderMan
+      if (isSpiderMan) {
+        if (!isInline) {
+          IconButton(
+            onClick = { playerConnection.seekToPrevious() },
+            modifier = Modifier.size(30.dp),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.skip_previous),
+              contentDescription = null,
+              tint = spider.textPrimary,
+              modifier = Modifier.size(18.dp),
+            )
+          }
+          Spacer(Modifier.width(4.dp))
+        }
+        echo.music.iad1tya.ui.component.SpiderManPlayPauseButton(
+          isPlaying = isPlaying,
+          size = if (isInline) 30.dp else 38.dp,
+          iconSize = if (isInline) 15.dp else 18.dp,
+          containerColor = spider.accentRed,
+          contentColor = Color.White,
+          webColor = Color.White.copy(alpha = 0.36f),
+          shadowColor = spider.accentRed.copy(alpha = if (spider.isDark) 0.58f else 0.45f),
+          outlineColor = spider.inkBorder,
+          offsetDp = 1.8.dp,
+          onClick = { playerConnection.togglePlayPause() },
+        )
+        if (!isInline) {
+          Spacer(Modifier.width(4.dp))
+          IconButton(
+            onClick = { playerConnection.seekToNext() },
+            modifier = Modifier.size(30.dp),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.skip_next),
+              contentDescription = null,
+              tint = spider.textPrimary,
+              modifier = Modifier.size(18.dp),
+            )
+          }
+        }
+      } else if (isNothing) {
         if (!isInline) {
           IconButton(
             onClick = { playerConnection.seekToPrevious() },

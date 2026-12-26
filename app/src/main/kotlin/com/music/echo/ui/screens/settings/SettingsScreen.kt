@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -457,7 +458,8 @@ fun SettingsScreen(
                 highlighted = true,
                 offsetDp = 1.5.dp,
                 strokeWidthDp = 1.4.dp,
-                shadowColorOverride = if (spider.isDark) spider.accentCyan else spider.inkBorder,
+                shadowColorOverride =
+                  spider.accentRed.copy(alpha = if (spider.isDark) 0.72f else 0.55f),
               )
               .clip(CircleShape)
               .background(spider.accentRed),
@@ -597,46 +599,60 @@ fun SettingsScreen(
       ) {
         SettingsCategory.entries.forEach { category ->
           val isSelected = selectedCategory == category
+          if (isSpiderMan) {
+            Box(
+              contentAlignment = Alignment.Center,
+              modifier =
+                Modifier.height(30.dp)
+                  .spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = isSelected,
+                    offsetDp = 1.8.dp,
+                    strokeWidthDp = if (isSelected) 1.6.dp else 1.4.dp,
+                  )
+                  .clip(CircleShape)
+                  .background(if (isSelected) spider.accentRed else spider.surface1)
+                  .clickable { selectedCategory = category }
+                  .padding(horizontal = 12.dp),
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                if (isSelected) {
+                  Box(
+                    modifier = Modifier.size(6.dp).clip(CircleShape).background(spider.accentCyan),
+                  )
+                }
+                Text(
+                  text = category.label.uppercase(),
+                  style = SpiderManTextStyles.badge.copy(fontSize = 10.5.sp),
+                  color = if (isSelected) Color.White else spider.textPrimary,
+                  maxLines = 1,
+                )
+              }
+            }
+            return@forEach
+          }
           FilterChip(
             selected = isSelected,
             onClick = { selectedCategory = category },
             shape =
               when {
-                isSpiderMan -> CircleShape
                 isCyberpunk -> cyber.pillShape
                 isNothing -> CircleShape
                 else -> FilterChipDefaults.shape
               },
             border =
               when {
-                isSpiderMan -> null
                 isCyberpunk ->
                   BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
                 isNothing ->
                   BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
                 else -> FilterChipDefaults.filterChipBorder(enabled = true, selected = isSelected)
               },
-            leadingIcon =
-              if (isSpiderMan && isSelected) {
-                {
-                  Box(
-                    modifier =
-                      Modifier.size(7.dp)
-                        .clip(CircleShape)
-                        .background(spider.accentCyan),
-                  )
-                }
-              } else null,
             colors =
               when {
-                isSpiderMan ->
-                  FilterChipDefaults.filterChipColors(
-                    containerColor = spider.surface1,
-                    labelColor = spider.textPrimary,
-                    selectedContainerColor = spider.accentRed,
-                    selectedLabelColor = Color.White,
-                    selectedLeadingIconColor = spider.accentCyan,
-                  )
                 isCyberpunk ->
                   FilterChipDefaults.filterChipColors(
                     containerColor = cyber.surface1,
@@ -653,23 +669,12 @@ fun SettingsScreen(
                   )
                 else -> FilterChipDefaults.filterChipColors()
               },
-            modifier =
-              if (isSpiderMan) {
-                Modifier.spiderManGlitchBorder(
-                  shape = CircleShape,
-                  highlighted = isSelected,
-                  offsetDp = if (isSelected) 2.5.dp else 1.5.dp,
-                )
-              } else {
-                Modifier
-              },
             label = {
               Text(
                 text =
-                  if (isNothing || isCyberpunk || isSpiderMan) category.label.uppercase() else category.label,
+                  if (isNothing || isCyberpunk) category.label.uppercase() else category.label,
                 style =
                   when {
-                    isSpiderMan -> SpiderManTextStyles.badge.copy(fontSize = 11.sp)
                     isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
                     isNothing -> NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
                     else -> MaterialTheme.typography.labelLarge

@@ -124,6 +124,7 @@ import echo.music.iad1tya.playback.CastConnectionHandler
 import echo.music.iad1tya.playback.PlayerConnection
 import echo.music.iad1tya.ui.component.CyberpunkMiniProgressLine
 import echo.music.iad1tya.ui.component.SpiderManMiniProgressLine
+import echo.music.iad1tya.ui.component.SpiderManPlayPauseButton
 import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
@@ -136,6 +137,7 @@ import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.screens.settings.DarkMode
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
@@ -444,9 +446,11 @@ private fun NewMiniPlayer(
     onGradientColorsChange = onGradientColorsChange,
   )
 
-  val isDynamicBackground = !isNothing && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
+  val isDynamicBackground =
+    !isNothing && !isSpiderMan && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
   val backgroundColor =
     when {
+      isSpiderMan -> spider.surface1
       isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
       useGlass -> Color.Transparent
       pureBlack && useDarkTheme -> Color.Black
@@ -455,6 +459,7 @@ private fun NewMiniPlayer(
 
   val primaryColor =
     when {
+      isSpiderMan -> spider.accentRed
       isNothing -> tokens.textPrimary
       useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
         glassConfig.textColor
@@ -463,6 +468,7 @@ private fun NewMiniPlayer(
     }
   val onPrimaryColor =
     when {
+      isSpiderMan -> Color.White
       isNothing -> tokens.canvas
       useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
         glassConfig.textColor
@@ -471,6 +477,7 @@ private fun NewMiniPlayer(
     }
   val outlineColor =
     when {
+      isSpiderMan -> spider.inkBorder
       isNothing -> tokens.border
       useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
         glassConfig.textColor.copy(alpha = 0.5f)
@@ -480,21 +487,25 @@ private fun NewMiniPlayer(
     }
   val onSurfaceColor =
     when {
+      isSpiderMan -> spider.textPrimary
       isNothing -> tokens.textPrimary
       useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
         glassConfig.textColor
       isDynamicBackground && !useGlass -> androidx.compose.ui.graphics.Color.White
       else -> androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     }
-  val errorColor = if (isNothing) NothingRed else MaterialTheme.colorScheme.error
+  val errorColor = if (isNothing || isSpiderMan) spider.accentRed else MaterialTheme.colorScheme.error
+  val effectiveMiniPlayerHeight = if (isSpiderMan) 52.dp else MiniPlayerHeight
 
   val animatedStartPadding by
     animateDpAsState(
       targetValue =
-        if (isInlineWithNav) {
-          echo.music.iad1tya.constants.FloatingToolbarHorizontalPadding + MiniPlayerHeight + 8.dp
-        } else {
-          12.dp
+        when {
+          isInlineWithNav && isSpiderMan ->
+            echo.music.iad1tya.constants.FloatingToolbarHorizontalPadding + effectiveMiniPlayerHeight + 8.dp
+          isInlineWithNav ->
+            echo.music.iad1tya.constants.FloatingToolbarHorizontalPadding + MiniPlayerHeight + 8.dp
+          else -> 12.dp
         },
       animationSpec =
         androidx.compose.animation.core.spring(
@@ -503,16 +514,31 @@ private fun NewMiniPlayer(
         ),
       label = "miniPlayerInlineStartPadding",
     )
+  val animatedEndPadding by
+    animateDpAsState(
+      targetValue =
+        if (isInlineWithNav && isSpiderMan) {
+          echo.music.iad1tya.constants.FloatingToolbarHorizontalPadding + effectiveMiniPlayerHeight + 8.dp
+        } else {
+          12.dp
+        },
+      animationSpec =
+        androidx.compose.animation.core.spring(
+          stiffness = 500f,
+          dampingRatio = 0.9f,
+        ),
+      label = "miniPlayerInlineEndPadding",
+    )
 
   Box(
     modifier =
       modifier
         .fillMaxWidth()
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-        .padding(start = animatedStartPadding, end = 12.dp)
+        .padding(start = animatedStartPadding, end = animatedEndPadding)
         .wrapContentWidth(Alignment.CenterHorizontally)
         .widthIn(max = if (isTabletLandscape) 480.dp else if (isNothing) 420.dp else 340.dp)
-        .height(MiniPlayerHeight)
+        .height(effectiveMiniPlayerHeight)
         .let { baseModifier ->
           if (swipeThumbnail) {
             baseModifier.pointerInput(Unit) {
@@ -577,23 +603,36 @@ private fun NewMiniPlayer(
             if (isTabletLandscape) Modifier.width(480.dp).align(Alignment.Center)
             else Modifier.fillMaxWidth(),
           )
-          .height(MiniPlayerHeight)
+          .height(effectiveMiniPlayerHeight)
           .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .let { m ->
-            val shape = RoundedCornerShape(percent = 50)
-            if (useGlass) {
-                m.clip(shape).liquidGlass(config = glassConfig, shape = shape)
-              } else {
-                m.clip(shape).background(bgTint)
-              }
-              .border(
-                1.dp,
-                if (isNothing) tokens.border else outlineColor.copy(alpha = 0.3f),
-                shape,
-              )
+            val shape = if (isSpiderMan) spider.cardShape else RoundedCornerShape(percent = 50)
+            when {
+              isSpiderMan ->
+                m.spiderManComicBorder(
+                    shape = shape,
+                    highlighted = true,
+                    offsetDp = 2.5.dp,
+                    strokeWidthDp = 1.8.dp,
+                  )
+                  .clip(shape)
+                  .background(spider.surface1)
+              useGlass ->
+                m.clip(shape)
+                  .liquidGlass(config = glassConfig, shape = shape)
+                  .border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
+              else ->
+                m.clip(shape)
+                  .background(bgTint)
+                  .border(
+                    1.dp,
+                    if (isNothing) tokens.border else outlineColor.copy(alpha = 0.3f),
+                    shape,
+                  )
+            }
           },
     ) {
-      if (!isNothing) {
+      if (!isNothing && !isSpiderMan) {
         MiniPlayerBackgroundLayer(
           style = miniPlayerBackground,
           mediaMetadata = mediaMetadata,
@@ -606,10 +645,30 @@ private fun NewMiniPlayer(
         modifier =
           Modifier.fillMaxSize()
             .padding(
-              start = if (isNothing) 6.dp else 8.dp,
-              end = if (isNothing) 10.dp else 8.dp,
-              top = if (isNothing) 6.dp else 8.dp,
-              bottom = if (isNothing) 6.dp else 8.dp,
+              start =
+                when {
+                  isSpiderMan -> 6.dp
+                  isNothing -> 6.dp
+                  else -> 8.dp
+                },
+              end =
+                when {
+                  isSpiderMan -> 8.dp
+                  isNothing -> 10.dp
+                  else -> 8.dp
+                },
+              top =
+                when {
+                  isSpiderMan -> 5.dp
+                  isNothing -> 6.dp
+                  else -> 8.dp
+                },
+              bottom =
+                when {
+                  isSpiderMan -> 5.dp
+                  isNothing -> 6.dp
+                  else -> 8.dp
+                },
             ),
       ) {
         NewMiniPlayerThumbnail(
@@ -619,7 +678,16 @@ private fun NewMiniPlayer(
           outlineColor = outlineColor,
         )
 
-        Spacer(modifier = Modifier.width(if (isNothing) 14.dp else 16.dp))
+        Spacer(
+          modifier =
+            Modifier.width(
+              when {
+                isSpiderMan -> 8.dp
+                isNothing -> 14.dp
+                else -> 16.dp
+              },
+            ),
+        )
 
         NewMiniPlayerSongInfo(
           mediaMetadata = mediaMetadata,
@@ -628,7 +696,16 @@ private fun NewMiniPlayer(
           modifier = Modifier.weight(1f),
         )
 
-        Spacer(modifier = Modifier.width(if (isNothing) 8.dp else 4.dp))
+        Spacer(
+          modifier =
+            Modifier.width(
+              when {
+                isSpiderMan -> 4.dp
+                isNothing -> 8.dp
+                else -> 4.dp
+              },
+            ),
+        )
 
         if (isCasting) {
           Icon(
@@ -687,13 +764,14 @@ private fun NewMiniPlayerThumbnail(
     return
   }
 
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
   val trackColor = outlineColor.copy(alpha = 0.2f)
-  val strokeWidth = 3.dp
+  val strokeWidth = if (isSpiderMan) 2.5.dp else 3.dp
 
   Box(
     contentAlignment = Alignment.Center,
     modifier =
-      Modifier.size(48.dp).drawWithContent {
+      Modifier.size(if (isSpiderMan) 38.dp else 48.dp).drawWithContent {
         drawContent()
 
         val progress = progressState.progress
@@ -727,7 +805,7 @@ private fun NewMiniPlayerThumbnail(
     Box(
       contentAlignment = Alignment.Center,
       modifier =
-        Modifier.size(40.dp)
+        Modifier.size(if (isSpiderMan) 30.dp else 40.dp)
           .clip(CircleShape)
           .border(1.dp, outlineColor.copy(alpha = 0.3f), CircleShape),
     ) {
@@ -1488,63 +1566,57 @@ private fun MiniPlayerControls(
       echo.music.iad1tya.constants.WavyPlayPauseKey,
       defaultValue = true,
     )
+  val isNothing = MaterialTheme.isNothingTheme
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
   Row(verticalAlignment = Alignment.CenterVertically) {
     IconButton(
       enabled = canSkipPrevious && !isListenTogetherGuest,
       onClick =
         if (isListenTogetherGuest) ({})
         else ({ playerConnection.player.seekToPreviousMediaItem() }),
-      modifier = Modifier.size(32.dp),
+      modifier = Modifier.size(if (isSpiderMan) 26.dp else 32.dp),
     ) {
       Icon(
         painter = painterResource(R.drawable.skip_previous),
         contentDescription = null,
         tint = onSurfaceColor,
-        modifier = Modifier.size(20.dp),
+        modifier = Modifier.size(if (isSpiderMan) 16.dp else 20.dp),
       )
     }
 
-    Spacer(modifier = Modifier.width(if (MaterialTheme.isNothingTheme) 8.dp else 12.dp))
-
-    val cookieIndent by
-      androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (effectiveIsPlaying) 0.08f else 0f,
-        animationSpec =
-          androidx.compose.animation.core.tween(
-            durationMillis = 300,
-            easing = androidx.compose.animation.core.LinearEasing,
-          ),
-        label = "cookieIndent",
-      )
-
-    val infiniteTransition =
-      androidx.compose.animation.core.rememberInfiniteTransition(label = "rotation")
-    val rotation by
-      infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-          androidx.compose.animation.core.infiniteRepeatable(
-            animation =
-              androidx.compose.animation.core.tween(
-                8000,
-                easing = androidx.compose.animation.core.LinearEasing,
-              ),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
-          ),
-        label = "rotation",
-      )
-
-    val isNothing = MaterialTheme.isNothingTheme
-    Box(
-      contentAlignment = Alignment.Center,
+    Spacer(
       modifier =
-        Modifier.size(48.dp).clip(CircleShape).clickable {
+        Modifier.width(
+          when {
+            isSpiderMan -> 4.dp
+            isNothing -> 8.dp
+            else -> 12.dp
+          },
+        ),
+    )
+
+    if (isSpiderMan) {
+      SpiderManPlayPauseButton(
+        isPlaying = effectiveIsPlaying,
+        size = 36.dp,
+        iconSize = 18.dp,
+        containerColor = spider.accentRed,
+        contentColor = Color.White,
+        webColor = Color.White.copy(alpha = 0.36f),
+        shadowColor = spider.accentRed.copy(alpha = if (spider.isDark) 0.58f else 0.45f),
+        outlineColor = spider.inkBorder,
+        offsetDp = 1.8.dp,
+        iconResOverride =
+          when {
+            isListenTogetherGuest -> if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+            playbackState == Player.STATE_ENDED -> R.drawable.replay
+            else -> null
+          },
+        onClick = {
           if (isListenTogetherGuest) {
             playerConnection.toggleMute()
-            return@clickable
-          }
-          if (isCasting) {
+          } else if (isCasting) {
             if (castIsPlaying) castHandler?.pause() else castHandler?.play()
           } else if (playbackState == Player.STATE_ENDED) {
             playerConnection.player.seekTo(0, 0)
@@ -1553,49 +1625,107 @@ private fun MiniPlayerControls(
             playerConnection.togglePlayPause()
           }
         },
-    ) {
-      Box(
-        modifier =
-          Modifier.matchParentSize()
-            .graphicsLayer {
-              rotationZ = if (isNothing) 0f else rotation
-              clip = true
-              shape =
-                if (!isNothing && wavyPlayPause)
-                  PolygonCookieShape(sides = 9, indent = cookieIndent)
-                else androidx.compose.foundation.shape.CircleShape
-            }
-            .background(primaryColor),
       )
+    } else {
+      val cookieIndent by
+        androidx.compose.animation.core.animateFloatAsState(
+          targetValue = if (effectiveIsPlaying) 0.08f else 0f,
+          animationSpec =
+            androidx.compose.animation.core.tween(
+              durationMillis = 300,
+              easing = androidx.compose.animation.core.LinearEasing,
+            ),
+          label = "cookieIndent",
+        )
 
-      Icon(
-        painter =
-          painterResource(
-            when {
-              isListenTogetherGuest -> if (isMuted) R.drawable.volume_off else R.drawable.volume_up
-              playbackState == Player.STATE_ENDED -> R.drawable.replay
-              effectiveIsPlaying -> R.drawable.pause
-              else -> R.drawable.play
-            },
-          ),
-        contentDescription = null,
-        tint = onPrimaryColor,
-        modifier = Modifier.size(24.dp),
-      )
+      val infiniteTransition =
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "rotation")
+      val rotation by
+        infiniteTransition.animateFloat(
+          initialValue = 0f,
+          targetValue = 360f,
+          animationSpec =
+            androidx.compose.animation.core.infiniteRepeatable(
+              animation =
+                androidx.compose.animation.core.tween(
+                  8000,
+                  easing = androidx.compose.animation.core.LinearEasing,
+                ),
+              repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+            ),
+          label = "rotation",
+        )
+
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+          Modifier.size(48.dp).clip(CircleShape).clickable {
+            if (isListenTogetherGuest) {
+              playerConnection.toggleMute()
+              return@clickable
+            }
+            if (isCasting) {
+              if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+            } else if (playbackState == Player.STATE_ENDED) {
+              playerConnection.player.seekTo(0, 0)
+              playerConnection.player.playWhenReady = true
+            } else {
+              playerConnection.togglePlayPause()
+            }
+          },
+      ) {
+        Box(
+          modifier =
+            Modifier.matchParentSize()
+              .graphicsLayer {
+                rotationZ = if (isNothing) 0f else rotation
+                clip = true
+                shape =
+                  if (!isNothing && wavyPlayPause)
+                    PolygonCookieShape(sides = 9, indent = cookieIndent)
+                  else androidx.compose.foundation.shape.CircleShape
+              }
+              .background(primaryColor),
+        )
+
+        Icon(
+          painter =
+            painterResource(
+              when {
+                isListenTogetherGuest -> if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                playbackState == Player.STATE_ENDED -> R.drawable.replay
+                effectiveIsPlaying -> R.drawable.pause
+                else -> R.drawable.play
+              },
+            ),
+          contentDescription = null,
+          tint = onPrimaryColor,
+          modifier = Modifier.size(24.dp),
+        )
+      }
     }
 
-    Spacer(modifier = Modifier.width(if (isNothing) 8.dp else 12.dp))
+    Spacer(
+      modifier =
+        Modifier.width(
+          when {
+            isSpiderMan -> 4.dp
+            isNothing -> 8.dp
+            else -> 12.dp
+          },
+        ),
+    )
 
     IconButton(
       enabled = canSkipNext && !isListenTogetherGuest,
       onClick = if (isListenTogetherGuest) ({}) else ({ playerConnection.player.seekToNext() }),
-      modifier = Modifier.size(32.dp),
+      modifier = Modifier.size(if (isSpiderMan) 26.dp else 32.dp),
     ) {
       Icon(
         painter = painterResource(R.drawable.skip_next),
         contentDescription = null,
         tint = onSurfaceColor,
-        modifier = Modifier.size(20.dp),
+        modifier = Modifier.size(if (isSpiderMan) 16.dp else 20.dp),
       )
     }
   }

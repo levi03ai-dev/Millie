@@ -328,8 +328,7 @@ fun LibraryScreen(navController: NavController) {
                   highlighted = true,
                   offsetDp = 2.5.dp,
                   strokeWidthDp = 1.8.dp,
-                  shadowColorOverride =
-                    if (spiderTokens.isDark) spiderTokens.accentCyan else spiderTokens.inkBorder,
+                  shadowColorOverride = spiderTokens.accentRed.copy(alpha = if (spiderTokens.isDark) 0.72f else 0.58f),
                   outlineColorOverride = spiderTokens.inkBorder,
                 )
               else Modifier,
