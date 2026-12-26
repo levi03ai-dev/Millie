@@ -509,7 +509,9 @@ fun BottomSheetPlayer(
       val insetsController = WindowCompat.getInsetsController(window, window.decorView)
 
       val isLocal = mediaMetadata?.id?.isLocalMediaId() == true
-      if (isNothing) {
+      if (isSpiderMan) {
+        insetsController.isAppearanceLightStatusBars = !spiderTokens.isDark
+      } else if (isNothing) {
         insetsController.isAppearanceLightStatusBars = !nothingTokens.isDark
       } else if (
         isLocal ||
@@ -542,6 +544,7 @@ fun BottomSheetPlayer(
   }
   val onBackgroundColor =
     when {
+      isSpiderMan -> spiderTokens.textPrimary
       isNothing -> nothingTokens.textPrimary
       playerBackground == PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.secondary
       else -> MaterialTheme.colorScheme.onSurface
@@ -853,6 +856,7 @@ fun BottomSheetPlayer(
     animateColorAsState(
       targetValue =
         when {
+          isSpiderMan -> spiderTokens.textPrimary
           isNothing -> nothingTokens.textPrimary
           isLocalMedia -> Color.White
           playerBackground == PlayerBackgroundStyle.DEFAULT ->
@@ -998,6 +1002,7 @@ fun BottomSheetPlayer(
 
   val (textButtonColor, iconButtonColor) =
     when {
+      isSpiderMan -> Pair(spiderTokens.accentRed, Color.White)
       isNothing -> Pair(nothingTokens.textPrimary, nothingTokens.canvas)
       isLocalMedia ||
         playerBackground == PlayerBackgroundStyle.BLUR ||
@@ -1028,6 +1033,7 @@ fun BottomSheetPlayer(
 
   val (sideButtonContainerColor, sideButtonContentColor) =
     when {
+      isSpiderMan -> Pair(spiderTokens.surface1, spiderTokens.textPrimary)
       isNothing -> Pair(nothingTokens.surface1, nothingTokens.textPrimary)
       playerButtonsStyle == PlayerButtonsStyle.DEFAULT ->
         Pair(Color.White.copy(alpha = 0.2f), Color.White)
@@ -3249,11 +3255,16 @@ fun BottomSheetPlayer(
                 else -> mainButtonSize
               }
             val mainButtonSquircle =
-              if (isNothing) CircleShape
+              if (isNothing || isSpiderMan) CircleShape
               else RoundedCornerShape(if (showSeekButtons) 18.dp else 26.dp)
-            val seekButtonSquircle = if (isNothing) CircleShape else RoundedCornerShape(15.dp)
+            val seekButtonSquircle =
+              if (isNothing || isSpiderMan) CircleShape else RoundedCornerShape(15.dp)
             val nothingSideBorder =
-              if (isNothing) Modifier.border(1.dp, nothingTokens.border, CircleShape) else Modifier
+              when {
+                isSpiderMan -> Modifier.border(1.6.dp, spiderTokens.inkBorder, CircleShape)
+                isNothing -> Modifier.border(1.dp, nothingTokens.border, CircleShape)
+                else -> Modifier
+              }
 
             Row(
               horizontalArrangement =
@@ -4293,12 +4304,14 @@ fun PlayerTopPill(
     }
   val effectiveContentColor =
     when {
+      isSpiderMan -> spider.accentRed
       isCyberpunk -> cyber.accentCyan
       isNothing -> tokens.textPrimary
       else -> contentColor
     }
   val unselectedContentColor =
     when {
+      isSpiderMan -> spider.textSecondary
       isCyberpunk -> cyber.textSecondary
       isNothing -> tokens.textSecondary
       else -> contentColor.copy(alpha = 0.65f)

@@ -100,8 +100,8 @@ fun HomeShortcutTile(
         Modifier.size(56.dp)
           .clip(
             when {
-              isSpiderMan || isCyberpunk ->
-                androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp)
+              isSpiderMan -> RoundedCornerShape(18.dp)
+              isCyberpunk -> androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp)
               isNothing -> RoundedCornerShape(14.dp)
               else -> RoundedCornerShape(8.dp)
             }

@@ -2,7 +2,7 @@ package echo.music.iad1tya.ui.theme
 
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -25,6 +25,11 @@ val SpiderRed = Color(0xFFFF2A3C)
 val SpiderCyan = Color(0xFF00E5FF)
 val SpiderMagenta = Color(0xFFFF2E97)
 
+/**
+ * Distinct Miles Morales / Spider-Verse comic-panel design tokens.
+ * Unlike Cyberpunk's chamfered CutCornerShape HUD, Spider-Verse uses bold rounded comic panels,
+ * full pills, crisp ink outlines, and hard offset chromatic drop shadows.
+ */
 @Immutable
 data class SpiderManTokens(
   val isDark: Boolean,
@@ -32,6 +37,7 @@ data class SpiderManTokens(
   val surface1: Color,
   val surface2: Color,
   val border: Color,
+  val inkBorder: Color,
   val glowBorder: Color,
   val textPrimary: Color,
   val textSecondary: Color,
@@ -39,16 +45,15 @@ data class SpiderManTokens(
   val accentRed: Color = SpiderRed,
   val accentCyan: Color = SpiderCyan,
   val accentMagenta: Color = SpiderMagenta,
-  val cornerCut: Dp = 12.dp,
-  val smallCornerCut: Dp = 8.dp,
-  val borderWidth: Dp = 1.dp,
+  val cardRadius: Dp = 20.dp,
+  val pillRadius: Dp = 999.dp,
+  val borderWidth: Dp = 1.5.dp,
 ) {
   val cardShape: CornerBasedShape
-    get() =
-      CutCornerShape(topStart = cornerCut, bottomEnd = cornerCut, topEnd = 2.dp, bottomStart = 2.dp)
+    get() = RoundedCornerShape(cardRadius)
 
   val pillShape: CornerBasedShape
-    get() = CutCornerShape(smallCornerCut)
+    get() = RoundedCornerShape(pillRadius)
 }
 
 /** Miles Morales / Spider-Verse dark palette: matte OLED black with crimson neon & cyan/magenta glitch accents. */
@@ -56,27 +61,29 @@ val SpiderManDarkTokens =
   SpiderManTokens(
     isDark = true,
     canvas = Color(0xFF09090D),
-    surface1 = Color(0xFF12121A),
-    surface2 = Color(0xFF1B1B28),
-    border = Color(0xFF2B283C),
-    glowBorder = SpiderRed.copy(alpha = 0.65f),
+    surface1 = Color(0xFF13131C),
+    surface2 = Color(0xFF1D1D2B),
+    border = Color(0xFF2D2A42),
+    inkBorder = Color(0xFF3A3554),
+    glowBorder = SpiderRed.copy(alpha = 0.72f),
     textPrimary = Color(0xFFF7F7FA),
-    textSecondary = Color(0xFFA0A0B8),
-    textMuted = Color(0xFF605F78),
+    textSecondary = Color(0xFFA7A6BE),
+    textMuted = Color(0xFF666580),
   )
 
-/** Crisp comic-paper light palette with high-contrast crimson, electric cyan, and deep magenta. */
+/** Crisp comic-paper light palette with ink-black outlines and high-contrast crimson/cyan/magenta. */
 val SpiderManLightTokens =
   SpiderManTokens(
     isDark = false,
     canvas = Color(0xFFF7F5F2),
     surface1 = Color(0xFFFFFFFF),
     surface2 = Color(0xFFECE8F0),
-    border = Color(0xFFD0C9DC),
-    glowBorder = Color(0xFFD91628).copy(alpha = 0.65f),
+    border = Color(0xFFC9C1D6),
+    inkBorder = Color(0xFF161522),
+    glowBorder = Color(0xFFD91628).copy(alpha = 0.78f),
     textPrimary = Color(0xFF101016),
-    textSecondary = Color(0xFF52506A),
-    textMuted = Color(0xFF8884A0),
+    textSecondary = Color(0xFF4D4B63),
+    textMuted = Color(0xFF817E99),
     accentRed = Color(0xFFD91628),
     accentCyan = Color(0xFF0097B2),
     accentMagenta = Color(0xFFC2185B),
@@ -87,27 +94,27 @@ object SpiderManTextStyles {
     TextStyle(
       fontFamily = NothingFonts.Sans,
       fontWeight = FontWeight.Black,
-      fontSize = 26.sp,
+      fontSize = 27.sp,
       lineHeight = 32.sp,
-      letterSpacing = 0.06.em,
+      letterSpacing = (-0.01).em,
     )
 
   val screenTitle =
     TextStyle(
       fontFamily = NothingFonts.Sans,
-      fontWeight = FontWeight.ExtraBold,
+      fontWeight = FontWeight.Black,
       fontSize = 20.sp,
-      lineHeight = 26.sp,
-      letterSpacing = 0.05.em,
+      lineHeight = 25.sp,
+      letterSpacing = 0.01.em,
     )
 
   val sectionHeader =
     TextStyle(
       fontFamily = NothingFonts.Sans,
-      fontWeight = FontWeight.ExtraBold,
-      fontSize = 12.sp,
-      lineHeight = 16.sp,
-      letterSpacing = 0.14.em,
+      fontWeight = FontWeight.Black,
+      fontSize = 13.sp,
+      lineHeight = 17.sp,
+      letterSpacing = 0.08.em,
     )
 
   val trackTitle =
@@ -116,34 +123,33 @@ object SpiderManTextStyles {
       fontWeight = FontWeight.Bold,
       fontSize = 15.sp,
       lineHeight = 20.sp,
-      letterSpacing = 0.1.sp,
+      letterSpacing = 0.05.sp,
     )
 
   val monoTimer =
     TextStyle(
-      fontFamily = NothingFonts.Mono,
-      fontWeight = FontWeight.SemiBold,
+      fontFamily = NothingFonts.Sans,
+      fontWeight = FontWeight.Bold,
       fontSize = 12.sp,
       lineHeight = 16.sp,
-      letterSpacing = 0.4.sp,
+      letterSpacing = 0.2.sp,
       fontFeatureSettings = "tnum",
     )
 
   val badge =
     TextStyle(
-      fontFamily = NothingFonts.Mono,
-      fontWeight = FontWeight.Bold,
+      fontFamily = NothingFonts.Sans,
+      fontWeight = FontWeight.Black,
       fontSize = 10.sp,
-      lineHeight = 14.sp,
-      letterSpacing = 0.9.sp,
-      fontFeatureSettings = "tnum",
+      lineHeight = 13.sp,
+      letterSpacing = 0.7.sp,
     )
 }
 
 object SpiderManMotion {
-  fun <T> snappySpring() = spring<T>(dampingRatio = 0.76f, stiffness = 640f)
+  fun <T> snappySpring() = spring<T>(dampingRatio = 0.72f, stiffness = 580f)
 
-  const val FastDurationMs = 135
+  const val FastDurationMs = 140
 }
 
 val LocalIsSpiderManTheme = staticCompositionLocalOf { false }
@@ -161,17 +167,17 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
     darkColorScheme(
       primary = t.accentRed,
       onPrimary = Color.White,
-      primaryContainer = t.accentRed.copy(alpha = 0.18f),
-      onPrimaryContainer = t.accentRed,
+      primaryContainer = t.accentRed.copy(alpha = 0.20f),
+      onPrimaryContainer = t.textPrimary,
       inversePrimary = t.canvas,
       secondary = t.accentCyan,
       onSecondary = Color(0xFF041418),
       secondaryContainer = t.accentCyan.copy(alpha = 0.16f),
-      onSecondaryContainer = t.accentCyan,
+      onSecondaryContainer = t.textPrimary,
       tertiary = t.accentMagenta,
       onTertiary = Color.White,
       tertiaryContainer = t.accentMagenta.copy(alpha = 0.18f),
-      onTertiaryContainer = t.accentMagenta,
+      onTertiaryContainer = t.textPrimary,
       background = t.canvas,
       onBackground = t.textPrimary,
       surface = t.canvas,
@@ -184,7 +190,7 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
       error = t.accentMagenta,
       onError = Color.White,
       errorContainer = t.accentMagenta.copy(alpha = 0.2f),
-      onErrorContainer = t.accentMagenta,
+      onErrorContainer = t.textPrimary,
       outline = t.border,
       outlineVariant = t.border,
       scrim = Color.Black.copy(alpha = 0.80f),
@@ -200,16 +206,16 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
     lightColorScheme(
       primary = t.accentRed,
       onPrimary = Color.White,
-      primaryContainer = t.accentRed.copy(alpha = 0.12f),
+      primaryContainer = t.accentRed.copy(alpha = 0.14f),
       onPrimaryContainer = t.accentRed,
       inversePrimary = t.surface1,
       secondary = t.accentCyan,
       onSecondary = Color.White,
-      secondaryContainer = t.accentCyan.copy(alpha = 0.14f),
-      onSecondaryContainer = t.accentCyan,
+      secondaryContainer = t.accentCyan.copy(alpha = 0.16f),
+      onSecondaryContainer = t.textPrimary,
       tertiary = t.accentMagenta,
       onTertiary = Color.White,
-      tertiaryContainer = t.accentMagenta.copy(alpha = 0.12f),
+      tertiaryContainer = t.accentMagenta.copy(alpha = 0.14f),
       onTertiaryContainer = t.accentMagenta,
       background = t.canvas,
       onBackground = t.textPrimary,
@@ -224,7 +230,7 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
       onError = Color.White,
       errorContainer = t.accentRed.copy(alpha = 0.12f),
       onErrorContainer = t.accentRed,
-      outline = t.border,
+      outline = t.inkBorder,
       outlineVariant = t.border,
       scrim = Color.Black.copy(alpha = 0.45f),
       surfaceBright = t.surface1,
@@ -245,80 +251,80 @@ fun spiderManTypography(): Typography =
         fontFamily = NothingFonts.Sans,
         fontWeight = FontWeight.Black,
         fontSize = 40.sp,
-        lineHeight = 46.sp,
-        letterSpacing = 0.04.em,
+        lineHeight = 44.sp,
+        letterSpacing = (-0.02).em,
       ),
     displayMedium =
       TextStyle(
         fontFamily = NothingFonts.Sans,
         fontWeight = FontWeight.Black,
         fontSize = 32.sp,
-        lineHeight = 38.sp,
-        letterSpacing = 0.04.em,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.015).em,
       ),
     displaySmall =
       TextStyle(
         fontFamily = NothingFonts.Sans,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 24.sp,
+        fontWeight = FontWeight.Black,
+        fontSize = 25.sp,
         lineHeight = 30.sp,
-        letterSpacing = 0.05.em,
+        letterSpacing = (-0.01).em,
       ),
     headlineLarge =
       TextStyle(
         fontFamily = NothingFonts.Sans,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Black,
         fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.04.em,
+        lineHeight = 27.sp,
+        letterSpacing = 0.em,
       ),
     headlineMedium =
       TextStyle(
         fontFamily = NothingFonts.Sans,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 19.sp,
-        lineHeight = 25.sp,
-        letterSpacing = 0.04.em,
+        lineHeight = 24.sp,
+        letterSpacing = 0.em,
       ),
     headlineSmall =
       TextStyle(
         fontFamily = NothingFonts.Sans,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 17.sp,
-        lineHeight = 23.sp,
-        letterSpacing = 0.03.em,
+        lineHeight = 22.sp,
+        letterSpacing = 0.01.em,
       ),
     titleLarge =
       TextStyle(
         fontFamily = NothingFonts.Sans,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 19.sp,
-        lineHeight = 25.sp,
-        letterSpacing = 0.03.em,
+        lineHeight = 24.sp,
+        letterSpacing = 0.01.em,
       ),
     titleMedium =
       TextStyle(
         fontFamily = NothingFonts.Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.1.sp,
+        lineHeight = 21.sp,
+        letterSpacing = 0.sp,
       ),
     titleSmall =
       TextStyle(
         fontFamily = NothingFonts.Sans,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         lineHeight = 19.sp,
-        letterSpacing = 0.15.sp,
+        letterSpacing = 0.05.sp,
       ),
     bodyLarge =
       TextStyle(
         fontFamily = NothingFonts.Sans,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
         lineHeight = 22.sp,
-        letterSpacing = 0.1.sp,
+        letterSpacing = 0.05.sp,
       ),
     bodyMedium =
       TextStyle(
@@ -326,7 +332,7 @@ fun spiderManTypography(): Typography =
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
+        letterSpacing = 0.05.sp,
       ),
     bodySmall =
       TextStyle(
@@ -334,42 +340,42 @@ fun spiderManTypography(): Typography =
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.15.sp,
+        letterSpacing = 0.1.sp,
       ),
     labelLarge =
       TextStyle(
-        fontFamily = NothingFonts.Mono,
-        fontWeight = FontWeight.Bold,
+        fontFamily = NothingFonts.Sans,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.35.sp,
         fontFeatureSettings = "tnum",
       ),
     labelMedium =
       TextStyle(
-        fontFamily = NothingFonts.Mono,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = NothingFonts.Sans,
+        fontWeight = FontWeight.Bold,
         fontSize = 11.sp,
         lineHeight = 15.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.4.sp,
         fontFeatureSettings = "tnum",
       ),
     labelSmall =
       TextStyle(
-        fontFamily = NothingFonts.Mono,
-        fontWeight = FontWeight.Bold,
+        fontFamily = NothingFonts.Sans,
+        fontWeight = FontWeight.Black,
         fontSize = 10.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.8.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.6.sp,
         fontFeatureSettings = "tnum",
       ),
   )
 
 fun spiderManShapes(): Shapes =
   Shapes(
-    extraSmall = CutCornerShape(6.dp),
-    small = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp, topEnd = 2.dp, bottomStart = 2.dp),
-    medium = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp, topEnd = 2.dp, bottomStart = 2.dp),
-    large = CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp, topEnd = 3.dp, bottomStart = 3.dp),
-    extraLarge = CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp, topEnd = 4.dp, bottomStart = 4.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
   )

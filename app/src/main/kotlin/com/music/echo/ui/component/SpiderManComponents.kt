@@ -25,7 +25,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,15 +42,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -61,18 +63,21 @@ import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.ui.theme.SpiderManMotion
 import echo.music.iad1tya.ui.theme.SpiderManTextStyles
 import echo.music.iad1tya.ui.theme.spiderMan
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Animated Spider-Verse bar equalizer with crimson, cyan, and magenta bars. */
+/** Animated rounded-capsule equalizer in Spider-Verse crimson, cyan, and magenta. */
 @Composable
 fun SpiderManEqualizer(
   isPlaying: Boolean,
   modifier: Modifier = Modifier,
   bars: Int = 4,
-  barWidth: Dp = 3.dp,
-  barSpacing: Dp = 2.dp,
+  barWidth: Dp = 3.5.dp,
+  barSpacing: Dp = 2.5.dp,
 ) {
   val tokens = MaterialTheme.spiderMan
   val levels = remember(bars) { List(bars) { Animatable(if (isPlaying) 0.55f else 0.25f) } }
@@ -82,7 +87,7 @@ fun SpiderManEqualizer(
       levels.forEachIndexed { idx, anim ->
         launch {
           anim.animateTo(
-            targetValue = if (idx % 2 == 0) 0.3f else 0.18f,
+            targetValue = if (idx % 2 == 0) 0.30f else 0.18f,
             animationSpec = tween(SpiderManMotion.FastDurationMs),
           )
         }
@@ -91,11 +96,11 @@ fun SpiderManEqualizer(
     }
     levels.forEachIndexed { idx, anim ->
       launch {
-        delay(idx * 40L)
+        delay(idx * 45L)
         while (true) {
           anim.animateTo(
-            targetValue = Random.nextFloat().coerceIn(0.25f, 1f),
-            animationSpec = tween(durationMillis = 150 + idx * 35),
+            targetValue = Random.nextFloat().coerceIn(0.28f, 1f),
+            animationSpec = tween(durationMillis = 160 + idx * 35),
           )
           delay(45L)
         }
@@ -108,8 +113,9 @@ fun SpiderManEqualizer(
     val w = barWidth.toPx()
     val gap = barSpacing.toPx()
     val h = size.height
+    val radius = CornerRadius(w / 2f, w / 2f)
     levels.forEachIndexed { idx, anim ->
-      val level = anim.value.coerceIn(0.15f, 1f)
+      val level = anim.value.coerceIn(0.18f, 1f)
       val barH = h * level
       val x = idx * (w + gap)
       val color =
@@ -118,23 +124,25 @@ fun SpiderManEqualizer(
           idx % 2 == 0 -> tokens.accentRed
           else -> tokens.accentCyan
         }
-      drawRect(
-        color = color.copy(alpha = 0.22f),
+      drawRoundRect(
+        color = color.copy(alpha = 0.20f),
         topLeft = Offset(x, 0f),
         size = Size(w, h),
+        cornerRadius = radius,
       )
-      drawRect(
+      drawRoundRect(
         color = color,
         topLeft = Offset(x, h - barH),
         size = Size(w, barH),
+        cornerRadius = radius,
       )
     }
   }
 }
 
 /**
- * Spider-Verse seekbar with crimson-to-cyan neon progress bar, segmented remaining track, and a
- * sharp diamond thumb.
+ * Spider-Verse capsule seekbar: smooth rounded track (not segmented like Cyberpunk) with a
+ * crimson -> magenta -> cyan energy fill and bold circular comic-ring thumb.
  */
 @Composable
 fun SpiderManSeekbar(
@@ -157,11 +165,11 @@ fun SpiderManSeekbar(
   val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
   val currentRange by rememberUpdatedState(valueRange)
 
-  val thumbSize by
+  val thumbRadius by
     animateDpAsState(
-      targetValue = if (isDragging) 15.dp else 11.dp,
+      targetValue = if (isDragging) 9.dp else 7.dp,
       animationSpec = SpiderManMotion.snappySpring(),
-      label = "spiderThumbSize",
+      label = "spiderThumbRadius",
     )
 
   val updateFraction: (Float) -> Unit = { f ->
@@ -213,70 +221,58 @@ fun SpiderManSeekbar(
         ),
     contentAlignment = Alignment.Center,
   ) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(18.dp)) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
       val cy = size.height / 2f
-      val thumbR = thumbSize.toPx() / 2f
-      val usableW = (size.width - thumbR * 2f).coerceAtLeast(1f)
-      val activeX = thumbR + usableW * activeFraction
-      val trackH = 3.2.dp.toPx()
+      val r = thumbRadius.toPx()
+      val usableW = (size.width - r * 2f).coerceAtLeast(1f)
+      val activeX = r + usableW * activeFraction
+      val trackH = 5.dp.toPx()
+      val trackR = CornerRadius(trackH / 2f, trackH / 2f)
 
-      // Segmented remaining track
-      val segWidth = 6.dp.toPx()
-      val segGap = 3.dp.toPx()
-      var sx = activeX + thumbR + 3.dp.toPx()
-      while (sx < size.width - thumbR) {
-        val w = minOf(segWidth, size.width - thumbR - sx)
-        if (w > 0f) {
-          drawRect(
-            color = tokens.border,
-            topLeft = Offset(sx, cy - trackH / 2f),
-            size = Size(w, trackH),
-          )
-        }
-        sx += segWidth + segGap
-      }
+      // Smooth rounded inactive capsule track
+      drawRoundRect(
+        color = tokens.border.copy(alpha = if (tokens.isDark) 0.7f else 0.85f),
+        topLeft = Offset(r, cy - trackH / 2f),
+        size = Size(usableW, trackH),
+        cornerRadius = trackR,
+      )
 
-      // Active crimson -> magenta -> cyan neon gradient bar
-      if (activeX > thumbR) {
+      // Vibrant crimson -> magenta -> cyan active fill
+      if (activeX > r) {
         drawRoundRect(
           brush =
             Brush.horizontalGradient(
               listOf(tokens.accentRed, tokens.accentMagenta, tokens.accentCyan),
             ),
-          topLeft = Offset(thumbR, cy - trackH / 2f),
-          size = Size(activeX - thumbR, trackH),
-          cornerRadius = CornerRadius(1.5.dp.toPx()),
+          topLeft = Offset(r, cy - trackH / 2f),
+          size = Size(activeX - r, trackH),
+          cornerRadius = trackR,
         )
       }
 
-      // Sharp diamond thumb with subtle glitch echo
-      val half = thumbR
-      val glitchOffset = 1.4.dp.toPx()
-      val glitchPath =
-        Path().apply {
-          moveTo(activeX + glitchOffset, cy - half)
-          lineTo(activeX + half + glitchOffset, cy)
-          lineTo(activeX + glitchOffset, cy + half)
-          lineTo(activeX - half + glitchOffset, cy)
-          close()
-        }
-      drawPath(path = glitchPath, color = tokens.accentCyan.copy(alpha = 0.65f))
-
-      val mainPath =
-        Path().apply {
-          moveTo(activeX, cy - half)
-          lineTo(activeX + half, cy)
-          lineTo(activeX, cy + half)
-          lineTo(activeX - half, cy)
-          close()
-        }
-      drawPath(path = mainPath, color = tokens.accentRed)
-      drawPath(path = mainPath, color = tokens.canvas, style = Stroke(width = 1.dp.toPx()))
+      // Hard offset cyan ring behind circular comic thumb
+      drawCircle(
+        color = tokens.accentCyan.copy(alpha = 0.85f),
+        radius = r,
+        center = Offset(activeX + 1.5.dp.toPx(), cy + 1.dp.toPx()),
+      )
+      // Bold ink/white circular thumb with crimson ring
+      drawCircle(
+        color = if (tokens.isDark) tokens.canvas else tokens.surface1,
+        radius = r,
+        center = Offset(activeX, cy),
+      )
+      drawCircle(
+        color = tokens.accentRed,
+        radius = r,
+        center = Offset(activeX, cy),
+        style = Stroke(width = 2.6.dp.toPx()),
+      )
     }
   }
 }
 
-/** Thin crimson/magenta/cyan progress line for MiniPlayer in Spider-Verse theme. */
+/** Rounded capsule progress line for MiniPlayer in Spider-Verse theme. */
 @Composable
 fun SpiderManMiniProgressLine(
   progress: Float,
@@ -284,21 +280,23 @@ fun SpiderManMiniProgressLine(
 ) {
   val tokens = MaterialTheme.spiderMan
   val clamped = progress.coerceIn(0f, 1f)
-  Canvas(modifier = modifier.fillMaxWidth().height(2.5.dp)) {
-    drawRect(color = tokens.border.copy(alpha = 0.55f), size = size)
+  Canvas(modifier = modifier.fillMaxWidth().height(3.dp)) {
+    drawRect(color = tokens.border.copy(alpha = 0.45f), size = size)
     if (clamped > 0f) {
-      drawRect(
+      val w = size.width * clamped
+      drawRoundRect(
         brush =
           Brush.horizontalGradient(
             listOf(tokens.accentRed, tokens.accentMagenta, tokens.accentCyan),
           ),
-        size = Size(size.width * clamped, size.height),
+        size = Size(w, size.height),
+        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
       )
     }
   }
 }
 
-/** Angled Spider-Verse comic switch with crimson active state and cyan thumb accent. */
+/** Full-pill comic-book toggle switch with ink outline and crisp round thumb. */
 @Composable
 fun SpiderManSwitch(
   checked: Boolean,
@@ -307,39 +305,37 @@ fun SpiderManSwitch(
   enabled: Boolean = true,
 ) {
   val tokens = MaterialTheme.spiderMan
-  val trackShape = CutCornerShape(6.dp)
   val thumbOffset by
     animateDpAsState(
-      targetValue = if (checked) 22.dp else 4.dp,
+      targetValue = if (checked) 24.dp else 4.dp,
       animationSpec = SpiderManMotion.snappySpring(),
       label = "spiderSwitchThumb",
     )
   val trackColor by
     animateColorAsState(
-      targetValue = if (checked) tokens.accentRed.copy(alpha = 0.24f) else tokens.surface2,
+      targetValue = if (checked) tokens.accentRed else tokens.surface2,
       animationSpec = tween(SpiderManMotion.FastDurationMs),
       label = "spiderSwitchTrack",
     )
   val borderColor by
     animateColorAsState(
-      targetValue = if (checked) tokens.accentRed else tokens.border,
+      targetValue =
+        when {
+          checked && tokens.isDark -> tokens.accentCyan.copy(alpha = 0.85f)
+          checked -> tokens.inkBorder
+          else -> tokens.inkBorder.copy(alpha = 0.7f)
+        },
       animationSpec = tween(SpiderManMotion.FastDurationMs),
       label = "spiderSwitchBorder",
-    )
-  val thumbColor by
-    animateColorAsState(
-      targetValue = if (checked) tokens.accentRed else tokens.textSecondary,
-      animationSpec = tween(SpiderManMotion.FastDurationMs),
-      label = "spiderSwitchThumbColor",
     )
 
   Box(
     modifier =
       modifier
-        .size(width = 48.dp, height = 26.dp)
-        .clip(trackShape)
+        .size(width = 50.dp, height = 28.dp)
+        .clip(CircleShape)
         .background(trackColor)
-        .border(1.dp, borderColor, trackShape)
+        .border(1.5.dp, borderColor, CircleShape)
         .semantics { stateDescription = if (checked) "On" else "Off" }
         .then(
           if (enabled && onCheckedChange != null) {
@@ -360,50 +356,52 @@ fun SpiderManSwitch(
     Box(
       modifier =
         Modifier.offset { IntOffset(thumbOffset.roundToPx(), 0) }
-          .size(width = 18.dp, height = 16.dp)
-          .clip(CutCornerShape(3.dp))
-          .background(thumbColor),
+          .size(20.dp)
+          .clip(CircleShape)
+          .background(if (checked) Color.White else tokens.textSecondary)
+          .border(1.dp, if (checked) tokens.inkBorder.copy(alpha = 0.2f) else Color.Transparent, CircleShape),
     )
   }
 }
 
-/** Crimson-led dashed divider for Spider-Verse sections. */
+/** Tapered comic ink swoosh divider with subtle halftone dots (distinct from Cyberpunk dashes). */
 @Composable
 fun SpiderManDivider(
   modifier: Modifier = Modifier,
   color: Color = MaterialTheme.spiderMan.border,
 ) {
   val tokens = MaterialTheme.spiderMan
-  Canvas(modifier = modifier.fillMaxWidth().height(1.5.dp)) {
-    val redEnd = minOf(26.dp.toPx(), size.width)
-    drawLine(
-      color = tokens.accentRed,
-      start = Offset(0f, 0.75f),
-      end = Offset(redEnd, 0.75f),
-      strokeWidth = 1.5.dp.toPx(),
-    )
-    drawLine(
-      color = tokens.accentCyan.copy(alpha = 0.75f),
-      start = Offset(redEnd + 3.dp.toPx(), 0.75f),
-      end = Offset(minOf(redEnd + 14.dp.toPx(), size.width), 0.75f),
-      strokeWidth = 1.5.dp.toPx(),
-    )
-    val dash = 8.dp.toPx()
-    val gap = 4.dp.toPx()
-    var x = redEnd + 18.dp.toPx()
-    while (x < size.width) {
-      drawLine(
-        color = color,
-        start = Offset(x, 0.75f),
-        end = Offset(minOf(x + dash, size.width), 0.75f),
-        strokeWidth = 1.dp.toPx(),
+  Canvas(modifier = modifier.fillMaxWidth().height(4.dp)) {
+    val cy = size.height / 2f
+    // Leading halftone dot cluster in crimson -> magenta -> cyan
+    val dotColors = listOf(tokens.accentRed, tokens.accentMagenta, tokens.accentCyan)
+    dotColors.forEachIndexed { idx, c ->
+      val r = (2.0f - idx * 0.35f).dp.toPx()
+      drawCircle(
+        color = c,
+        radius = r,
+        center = Offset((idx * 8 + 2).dp.toPx(), cy),
       )
-      x += dash + gap
+    }
+    // Smooth tapered gradient hairline
+    val startX = 28.dp.toPx()
+    if (size.width > startX) {
+      drawLine(
+        brush =
+          Brush.horizontalGradient(
+            colors = listOf(tokens.accentRed.copy(alpha = 0.7f), color.copy(alpha = 0.55f), Color.Transparent),
+            startX = startX,
+            endX = size.width,
+          ),
+        start = Offset(startX, cy),
+        end = Offset(size.width, cy),
+        strokeWidth = 1.4.dp.toPx(),
+      )
     }
   }
 }
 
-/** Spider-Verse comic section header with crimson/cyan chromatic slash markers. */
+/** Bold comic-panel section header with crimson pill accent (no terminal `//` slashes). */
 @Composable
 fun SpiderManSectionHeader(
   title: String,
@@ -416,32 +414,34 @@ fun SpiderManSectionHeader(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Box(modifier = Modifier.size(width = 6.dp, height = 14.dp)) {
-        Box(
-          modifier =
-            Modifier.offset(x = 2.dp)
-              .size(width = 4.dp, height = 14.dp)
-              .background(tokens.accentCyan.copy(alpha = 0.8f)),
-        )
-        Box(
-          modifier =
-            Modifier.size(width = 4.dp, height = 14.dp)
-              .background(if (showLiveDot) tokens.accentMagenta else tokens.accentRed),
+      Box(
+        modifier =
+          Modifier.clip(CircleShape)
+            .background(tokens.accentRed)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+      ) {
+        Text(
+          text = title.uppercase(),
+          style = SpiderManTextStyles.sectionHeader,
+          color = Color.White,
+          maxLines = 1,
         )
       }
-      Text(
-        text = title.uppercase(),
-        style = SpiderManTextStyles.sectionHeader,
-        color = if (tokens.isDark) tokens.textPrimary else tokens.accentRed,
-        maxLines = 1,
-      )
       Spacer(modifier = Modifier.weight(1f))
       if (showLiveDot) {
-        Text(
-          text = "EARTH-1610",
-          style = SpiderManTextStyles.badge,
-          color = tokens.accentCyan,
-        )
+        Box(
+          modifier =
+            Modifier.clip(CircleShape)
+              .background(tokens.surface2)
+              .border(1.dp, tokens.accentCyan.copy(alpha = 0.7f), CircleShape)
+              .padding(horizontal = 8.dp, vertical = 2.dp),
+        ) {
+          Text(
+            text = "1610",
+            style = SpiderManTextStyles.badge,
+            color = if (tokens.isDark) tokens.accentCyan else tokens.textPrimary,
+          )
+        }
       }
     }
     Spacer(modifier = Modifier.height(6.dp))
@@ -449,7 +449,7 @@ fun SpiderManSectionHeader(
   }
 }
 
-/** Angled Spider-Verse card with crimson/cyan active border and snappy press scale. */
+/** Bold rounded comic-panel card with crisp ink outline and hard offset chromatic drop shadow. */
 @Composable
 fun SpiderManCard(
   modifier: Modifier = Modifier,
@@ -475,6 +475,7 @@ fun SpiderManCard(
           scaleX = scale
           scaleY = scale
         }
+        .spiderManComicBorder(shape = shape, highlighted = highlighted)
         .then(
           if (onClick != null) {
             Modifier.clickable(
@@ -490,13 +491,8 @@ fun SpiderManCard(
     color = if (highlighted) tokens.surface2 else tokens.surface1,
     border =
       BorderStroke(
-        width = if (highlighted) 1.5.dp else 1.dp,
-        brush =
-          if (highlighted) {
-            Brush.linearGradient(listOf(tokens.accentRed, tokens.accentCyan))
-          } else {
-            Brush.linearGradient(listOf(tokens.border, tokens.border))
-          },
+        width = if (highlighted) 2.dp else 1.4.dp,
+        color = if (highlighted) tokens.accentRed else tokens.inkBorder,
       ),
     shadowElevation = 0.dp,
     tonalElevation = 0.dp,
@@ -505,7 +501,7 @@ fun SpiderManCard(
   }
 }
 
-/** Compact angled badge styled for Spider-Verse headers and tags. */
+/** Full-pill comic status badge. */
 @Composable
 fun SpiderManStatusPill(
   text: String,
@@ -513,14 +509,13 @@ fun SpiderManStatusPill(
   accentColor: Color = MaterialTheme.spiderMan.accentRed,
 ) {
   val tokens = MaterialTheme.spiderMan
-  val shape = CutCornerShape(5.dp)
   Box(
     modifier =
       modifier
-        .clip(shape)
+        .clip(CircleShape)
         .background(accentColor.copy(alpha = 0.14f))
-        .border(1.dp, accentColor.copy(alpha = 0.72f), shape)
-        .padding(horizontal = 8.dp, vertical = 3.dp),
+        .border(1.2.dp, accentColor.copy(alpha = 0.78f), CircleShape)
+        .padding(horizontal = 10.dp, vertical = 3.dp),
     contentAlignment = Alignment.Center,
   ) {
     Text(
@@ -533,46 +528,120 @@ fun SpiderManStatusPill(
 }
 
 /**
- * Lightweight crimson-to-cyan chromatic border (subtle outer halo + crisp stroke, zero blur!).
+ * Iconic Spider-Verse comic-panel offset border: draws a crisp solid chromatic shadow plate
+ * offset slightly down-right (zero blur, pure native vector draw for 120fps).
  */
 @Composable
-fun Modifier.spiderManGlitchBorder(
+fun Modifier.spiderManComicBorder(
   shape: Shape = MaterialTheme.spiderMan.cardShape,
   highlighted: Boolean = false,
+  offsetDp: Dp = 2.5.dp,
 ): Modifier {
   val tokens = MaterialTheme.spiderMan
-  val primary = if (highlighted) tokens.accentRed else tokens.glowBorder
-  val secondary = if (highlighted) tokens.accentCyan else tokens.accentRed.copy(alpha = 0.45f)
+  val shadowColor =
+    when {
+      highlighted && tokens.isDark -> tokens.accentCyan.copy(alpha = 0.72f)
+      highlighted -> tokens.accentRed.copy(alpha = 0.85f)
+      tokens.isDark -> tokens.accentRed.copy(alpha = 0.42f)
+      else -> tokens.inkBorder.copy(alpha = 0.88f)
+    }
+  val outlineColor =
+    when {
+      highlighted -> tokens.accentRed
+      tokens.isDark -> tokens.inkBorder
+      else -> tokens.inkBorder
+    }
   return this.drawBehind {
+    val d = offsetDp.toPx()
     val outline = shape.createOutline(size, layoutDirection, this)
+    translate(left = d, top = d) {
+      drawOutline(outline = outline, color = shadowColor)
+    }
     drawOutline(
       outline = outline,
-      brush =
-        Brush.linearGradient(listOf(primary.copy(alpha = 0.24f), secondary.copy(alpha = 0.24f))),
-      style = Stroke(width = 4.dp.toPx()),
-    )
-    drawOutline(
-      outline = outline,
-      brush = Brush.linearGradient(listOf(primary, secondary)),
-      style = Stroke(width = 1.3.dp.toPx()),
+      color = outlineColor,
+      style = Stroke(width = if (highlighted) 2.dp.toPx() else 1.4.dp.toPx()),
     )
   }
 }
 
-/** Angled artwork frame with crimson/cyan glitch border for Spider-Verse theme. */
+/** Backwards-compatible alias delegating to the new distinct comic-panel border. */
+@Composable
+fun Modifier.spiderManGlitchBorder(
+  shape: Shape = MaterialTheme.spiderMan.cardShape,
+  highlighted: Boolean = false,
+): Modifier = spiderManComicBorder(shape = shape, highlighted = highlighted)
+
+/** Lightweight subtle geometric spider-web accent drawn in the top-right corner. */
+@Composable
+fun Modifier.spiderManWebCorner(
+  alpha: Float = 0.08f,
+): Modifier {
+  val tokens = MaterialTheme.spiderMan
+  val lineColor = (if (tokens.isDark) tokens.accentCyan else tokens.inkBorder).copy(alpha = alpha)
+  return this.drawWithContent {
+    drawContent()
+    val origin = Offset(size.width, 0f)
+    val maxR = minOf(size.width, size.height) * 0.42f
+    val rays = 6
+    val angles = (0..rays).map { PI * 0.5 + (PI * 0.5) * (it.toFloat() / rays) }
+    angles.forEach { a ->
+      val end = Offset(origin.x + cos(a).toFloat() * maxR, origin.y + sin(a).toFloat() * maxR)
+      drawLine(color = lineColor, start = origin, end = end, strokeWidth = 1.dp.toPx())
+    }
+    listOf(0.32f, 0.60f, 0.88f).forEach { ring ->
+      val r = maxR * ring
+      for (i in 0 until angles.lastIndex) {
+        val a1 = angles[i]
+        val a2 = angles[i + 1]
+        val p1 = Offset(origin.x + cos(a1).toFloat() * r, origin.y + sin(a1).toFloat() * r)
+        val p2 = Offset(origin.x + cos(a2).toFloat() * r, origin.y + sin(a2).toFloat() * r)
+        drawLine(color = lineColor, start = p1, end = p2, strokeWidth = 0.9.dp.toPx())
+      }
+    }
+  }
+}
+
+/**
+ * Distinct Spider-Verse rounded artwork frame with iconic chromatic double-plate misregistration
+ * (cyan shifted top-left, crimson shifted bottom-right — zero blur!).
+ */
 @Composable
 fun SpiderManArtworkFrame(
   modifier: Modifier = Modifier,
-  shape: Shape = MaterialTheme.spiderMan.cardShape,
+  shape: Shape = RoundedCornerShape(22.dp),
   content: @Composable () -> Unit,
 ) {
   val tokens = MaterialTheme.spiderMan
   Box(
     modifier =
       modifier
-        .spiderManGlitchBorder(shape = shape, highlighted = true)
+        .drawBehind {
+          val d = 4.dp.toPx()
+          val outline = shape.createOutline(size, layoutDirection, this)
+          translate(left = -d, top = -d * 0.6f) {
+            drawOutline(
+              outline = outline,
+              color = tokens.accentCyan.copy(alpha = if (tokens.isDark) 0.55f else 0.72f),
+            )
+          }
+          translate(left = d, top = d * 0.8f) {
+            drawOutline(
+              outline = outline,
+              color = tokens.accentRed.copy(alpha = if (tokens.isDark) 0.65f else 0.88f),
+            )
+          }
+          if (!tokens.isDark) {
+            drawOutline(
+              outline = outline,
+              color = tokens.inkBorder,
+              style = Stroke(width = 2.dp.toPx()),
+            )
+          }
+        }
         .clip(shape)
-        .background(tokens.surface1),
+        .background(tokens.surface1)
+        .border(1.8.dp, if (tokens.isDark) tokens.accentRed.copy(alpha = 0.7f) else tokens.inkBorder, shape),
   ) {
     content()
   }

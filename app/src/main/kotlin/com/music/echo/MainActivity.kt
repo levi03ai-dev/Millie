@@ -90,6 +90,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import echo.music.iad1tya.ui.component.cyberpunkScanlines
+import echo.music.iad1tya.ui.component.spiderManWebCorner
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.spiderMan
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -895,7 +896,12 @@ class MainActivity : ComponentActivity() {
       val nothingTokens = MaterialTheme.nothing
       val cyberTokens = MaterialTheme.cyberpunk
       val spiderTokens = MaterialTheme.spiderMan
-      val scanlineModifier = if (isCyberpunkTheme) Modifier.cyberpunkScanlines() else Modifier
+      val scanlineModifier =
+        when {
+          isSpiderManTheme -> Modifier.spiderManWebCorner(alpha = if (spiderTokens.isDark) 0.065f else 0.045f)
+          isCyberpunkTheme -> Modifier.cyberpunkScanlines()
+          else -> Modifier
+        }
       BoxWithConstraints(
         modifier =
           Modifier.fillMaxSize()

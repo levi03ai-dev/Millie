@@ -89,6 +89,8 @@ import echo.music.iad1tya.ui.component.NothingSwitch
 import echo.music.iad1tya.ui.component.SpiderManDivider
 import echo.music.iad1tya.ui.component.SpiderManSectionHeader
 import echo.music.iad1tya.ui.component.SpiderManSwitch
+import echo.music.iad1tya.ui.component.spiderManComicBorder
+import echo.music.iad1tya.ui.component.spiderManWebCorner
 import echo.music.iad1tya.ui.theme.CyberCyan
 import echo.music.iad1tya.ui.theme.CyberMagenta
 import echo.music.iad1tya.ui.theme.CyberYellow
@@ -584,7 +586,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
               ) {
-                Box(modifier = Modifier.size(8.dp).clip(CutCornerShape(2.dp)).background(spider.accentRed))
+                Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(spider.accentRed))
                 Text(
                   text = stringResource(R.string.theme_mode_spiderman_desc),
                   style = MaterialTheme.typography.bodyMedium,
@@ -717,10 +719,10 @@ private fun SpiderManThemeModeCard(
   onClick: () -> Unit,
 ) {
   val preview = if (darkPreview) SpiderManDarkTokens else SpiderManLightTokens
-  val shape = preview.cardShape
+  val shape = RoundedCornerShape(22.dp)
   val scale by
     animateFloatAsState(
-      targetValue = if (isSelected) 1.02f else 1f,
+      targetValue = if (isSelected) 1.025f else 1f,
       animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
       label = "spiderCardScale",
     )
@@ -732,15 +734,19 @@ private fun SpiderManThemeModeCard(
           scaleX = scale
           scaleY = scale
         }
+        .spiderManComicBorder(
+          shape = shape,
+          highlighted = isSelected,
+          offsetDp = if (isSelected) 3.5.dp else 2.5.dp,
+        )
         .clip(shape)
         .background(preview.surface1)
         .border(
-          width = if (isSelected) 2.dp else 1.dp,
-          brush =
-            if (isSelected) Brush.horizontalGradient(listOf(SpiderRed, SpiderMagenta, SpiderCyan))
-            else Brush.horizontalGradient(listOf(preview.border, preview.glowBorder)),
+          width = if (isSelected) 2.dp else 1.4.dp,
+          color = if (isSelected) preview.accentRed else preview.inkBorder,
           shape = shape,
         )
+        .spiderManWebCorner(alpha = if (darkPreview) 0.14f else 0.10f)
         .clickable(onClick = onClick)
         .padding(vertical = 22.dp, horizontal = 12.dp),
     contentAlignment = Alignment.Center,
@@ -749,31 +755,29 @@ private fun SpiderManThemeModeCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+      // Rounded comic badge with capsule equalizer bars (distinct from Cyberpunk's square HUD)
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier =
-          Modifier.clip(CutCornerShape(6.dp))
-            .background(preview.canvas)
-            .border(
-              1.dp,
-              Brush.horizontalGradient(listOf(preview.accentRed, preview.accentCyan)),
-              CutCornerShape(6.dp),
-            )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+          Modifier.clip(CircleShape)
+            .background(preview.accentRed)
+            .border(1.2.dp, if (darkPreview) preview.accentCyan else preview.inkBorder, CircleShape)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
       ) {
-        Box(modifier = Modifier.size(6.dp).background(preview.accentRed))
-        Box(modifier = Modifier.size(6.dp).background(preview.accentCyan))
-        Box(modifier = Modifier.size(6.dp).background(preview.accentMagenta))
+        Box(modifier = Modifier.size(width = 4.dp, height = 10.dp).clip(CircleShape).background(Color.White))
+        Box(modifier = Modifier.size(width = 4.dp, height = 14.dp).clip(CircleShape).background(SpiderCyan))
+        Box(modifier = Modifier.size(width = 4.dp, height = 8.dp).clip(CircleShape).background(Color.White))
         Text(
           text = "1610",
           style = SpiderManTextStyles.badge,
-          color = preview.accentRed,
+          color = Color.White,
+          modifier = Modifier.padding(start = 3.dp),
         )
       }
       Text(
         text = title.uppercase(),
-        style = SpiderManTextStyles.badge.copy(fontSize = 12.sp, letterSpacing = 1.sp),
+        style = SpiderManTextStyles.badge.copy(fontSize = 12.sp, letterSpacing = 0.8.sp),
         color = preview.textPrimary,
         maxLines = 1,
       )

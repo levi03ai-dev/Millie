@@ -42,60 +42,52 @@ fun PlayerSliderTrack(
         valueRange.endInclusive,
         sliderState.value.coerceIn(valueRange.start, valueRange.endInclusive),
       )
-    Canvas(modifier.fillMaxWidth().height(trackHeight.coerceAtLeast(16.dp))) {
+    Canvas(modifier.fillMaxWidth().height(trackHeight.coerceAtLeast(18.dp))) {
       val cy = size.height / 2f
-      val pad = 6.dp.toPx()
-      val span = (size.width - pad * 2f).coerceAtLeast(1f)
-      val tipX = pad + span * fraction
-      val trackH = 3.2.dp.toPx()
+      val r = 7.dp.toPx()
+      val span = (size.width - r * 2f).coerceAtLeast(1f)
+      val tipX = r + span * fraction
+      val trackH = 5.dp.toPx()
+      val trackR = androidx.compose.ui.geometry.CornerRadius(trackH / 2f, trackH / 2f)
 
-      val segW = 6.dp.toPx()
-      val segGap = 3.dp.toPx()
-      var sx = tipX + 4.dp.toPx()
-      while (sx < size.width - pad) {
-        val w = minOf(segW, size.width - pad - sx)
-        if (w > 0f) {
-          drawRect(
-            color = spider.border,
-            topLeft = Offset(sx, cy - trackH / 2f),
-            size = androidx.compose.ui.geometry.Size(w, trackH),
-          )
-        }
-        sx += segW + segGap
-      }
+      // Smooth rounded inactive capsule track
+      drawRoundRect(
+        color = spider.border.copy(alpha = if (spider.isDark) 0.7f else 0.85f),
+        topLeft = Offset(r, cy - trackH / 2f),
+        size = androidx.compose.ui.geometry.Size(span, trackH),
+        cornerRadius = trackR,
+      )
 
-      if (tipX > pad) {
-        drawRect(
+      // Crimson -> magenta -> cyan gradient active fill
+      if (tipX > r) {
+        drawRoundRect(
           brush =
             androidx.compose.ui.graphics.Brush.horizontalGradient(
               listOf(spider.accentRed, spider.accentMagenta, spider.accentCyan),
             ),
-          topLeft = Offset(pad, cy - trackH / 2f),
-          size = androidx.compose.ui.geometry.Size(tipX - pad, trackH),
+          topLeft = Offset(r, cy - trackH / 2f),
+          size = androidx.compose.ui.geometry.Size(tipX - r, trackH),
+          cornerRadius = trackR,
         )
       }
 
-      val r = 5.5.dp.toPx()
-      val glitch = 1.4.dp.toPx()
-      val glitchPath =
-        androidx.compose.ui.graphics.Path().apply {
-          moveTo(tipX + glitch, cy - r)
-          lineTo(tipX + r + glitch, cy)
-          lineTo(tipX + glitch, cy + r)
-          lineTo(tipX - r + glitch, cy)
-          close()
-        }
-      drawPath(path = glitchPath, color = spider.accentCyan.copy(alpha = 0.65f))
-
-      val path =
-        androidx.compose.ui.graphics.Path().apply {
-          moveTo(tipX, cy - r)
-          lineTo(tipX + r, cy)
-          lineTo(tipX, cy + r)
-          lineTo(tipX - r, cy)
-          close()
-        }
-      drawPath(path = path, color = spider.accentRed)
+      // Hard offset cyan circle behind bold circular comic thumb
+      drawCircle(
+        color = spider.accentCyan.copy(alpha = 0.85f),
+        radius = r,
+        center = Offset(tipX + 1.5.dp.toPx(), cy + 1.dp.toPx()),
+      )
+      drawCircle(
+        color = if (spider.isDark) spider.canvas else spider.surface1,
+        radius = r,
+        center = Offset(tipX, cy),
+      )
+      drawCircle(
+        color = spider.accentRed,
+        radius = r,
+        center = Offset(tipX, cy),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.6.dp.toPx()),
+      )
     }
     return
   }

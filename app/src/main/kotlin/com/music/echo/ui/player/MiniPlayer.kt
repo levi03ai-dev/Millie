@@ -124,6 +124,7 @@ import echo.music.iad1tya.playback.CastConnectionHandler
 import echo.music.iad1tya.playback.PlayerConnection
 import echo.music.iad1tya.ui.component.CyberpunkMiniProgressLine
 import echo.music.iad1tya.ui.component.SpiderManMiniProgressLine
+import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.Icon as MIcon
@@ -251,9 +252,12 @@ fun MiniPlayer(
     val tabBarContentModifier =
       when {
         isSpiderMan ->
-          Modifier.clip(spider.cardShape)
+          Modifier.spiderManComicBorder(
+              shape = RoundedCornerShape(percent = 50),
+              highlighted = true,
+            )
+            .clip(RoundedCornerShape(percent = 50))
             .background(bgTint)
-            .border(1.2.dp, androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(spider.accentRed, spider.accentCyan)), spider.cardShape)
         isCyberpunk ->
           Modifier.clip(cyber.cardShape)
             .background(bgTint)
