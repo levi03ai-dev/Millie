@@ -1350,11 +1350,16 @@ fun Queue(
                     isSelected = false,
                     isActive = isActive,
                     isPlaying = isPlaying && isActive,
-                    shape = listItemShape(index, mutableQueueWindows.size),
+                    shape =
+                      if (MaterialTheme.isSpiderManTheme) MaterialTheme.spiderMan.cardShape
+                      else listItemShape(index, mutableQueueWindows.size),
                     color =
-                      if (isNothing) nothingTokens.surface1
-                      else MaterialTheme.colorScheme.surfaceVariant,
-                    verticalPadding = 0.dp,
+                      when {
+                        MaterialTheme.isSpiderManTheme -> MaterialTheme.spiderMan.surface1
+                        isNothing -> nothingTokens.surface1
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                      },
+                    verticalPadding = if (MaterialTheme.isSpiderManTheme) 3.5.dp else 0.dp,
                     trailingContent = {
                       if (inSelectMode) {
                         Checkbox(
@@ -1489,11 +1494,16 @@ fun Queue(
               ) {
                 MediaMetadataListItem(
                   mediaMetadata = item.metadata!!,
-                  shape = listItemShape(index, automix.size),
+                  shape =
+                    if (MaterialTheme.isSpiderManTheme) MaterialTheme.spiderMan.cardShape
+                    else listItemShape(index, automix.size),
                   color =
-                    if (isNothing) nothingTokens.surface1
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                  verticalPadding = 0.dp,
+                    when {
+                      MaterialTheme.isSpiderManTheme -> MaterialTheme.spiderMan.surface1
+                      isNothing -> nothingTokens.surface1
+                      else -> MaterialTheme.colorScheme.surfaceVariant
+                    },
+                  verticalPadding = if (MaterialTheme.isSpiderManTheme) 3.5.dp else 0.dp,
                   trailingContent = {
                     if (!isListenTogetherGuest) {
                       IconButton(

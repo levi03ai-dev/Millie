@@ -167,15 +167,17 @@ inline fun ListItem(
   val isHighlighted = isActive || (isSelected == true && drawHighlight)
   val effectiveShape =
     when {
-      isSpiderMan && shape == RectangleShape -> RoundedCornerShape(16.dp)
+      isSpiderMan -> RoundedCornerShape(16.dp)
       isCyberpunk && shape == RectangleShape -> cyber.cardShape
       isNothing && shape == RectangleShape -> RoundedCornerShape(14.dp)
       else -> shape
     }
+  val effectiveVerticalPadding =
+    if (isSpiderMan) verticalPadding.coerceAtLeast(3.5.dp) else verticalPadding
   Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier =
-      Modifier.padding(vertical = verticalPadding)
+      Modifier.padding(vertical = effectiveVerticalPadding)
         .padding(horizontal = horizontalPadding)
         .then(
           when {
@@ -183,8 +185,18 @@ inline fun ListItem(
               Modifier.spiderManComicBorder(
                 shape = effectiveShape,
                 highlighted = true,
-                offsetDp = 2.dp,
+                offsetDp = 2.2.dp,
                 strokeWidthDp = 1.6.dp,
+              )
+            isSpiderMan ->
+              Modifier.spiderManComicBorder(
+                shape = effectiveShape,
+                highlighted = false,
+                offsetDp = 1.5.dp,
+                strokeWidthDp = 0.dp,
+                shadowColorOverride =
+                  spider.accentRed.copy(alpha = if (spider.isDark) 0.30f else 0.24f),
+                outlineColorOverride = Color.Transparent,
               )
             isCyberpunk && isHighlighted ->
               Modifier.cyberpunkNeonBorder(effectiveShape, highlighted = true)
@@ -195,7 +207,7 @@ inline fun ListItem(
         .background(
           color =
             when {
-              isSpiderMan -> if (isHighlighted) spider.surface2 else color
+              isSpiderMan -> if (isHighlighted) spider.surface2 else spider.surface1
               isCyberpunk -> if (isHighlighted) cyber.surface2 else color
               isNothing -> if (isHighlighted) nothingTokens.surface2 else color
               else ->
