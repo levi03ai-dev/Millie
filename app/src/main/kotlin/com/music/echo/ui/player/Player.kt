@@ -236,6 +236,7 @@ import echo.music.iad1tya.ui.component.NothingCircleTransportButton
 import echo.music.iad1tya.ui.component.NothingDottedSeekbar
 import echo.music.iad1tya.ui.component.PlayerSliderTrack
 import echo.music.iad1tya.ui.component.ResizableIconButton
+import echo.music.iad1tya.ui.component.SpiderManSeekbar
 import echo.music.iad1tya.ui.component.SquigglySlider
 import echo.music.iad1tya.ui.component.WavySlider
 import echo.music.iad1tya.ui.component.rememberBottomSheetState
@@ -2572,6 +2573,37 @@ fun BottomSheetPlayer(
             }
           },
           enabled = !isListenTogetherGuest,
+          modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerHorizontalPadding),
+        )
+      } else if (isSpiderMan) {
+        SpiderManSeekbar(
+          value = (sliderPosition ?: effectivePosition).toFloat(),
+          valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+          onValueChange = {
+            if (!isListenTogetherGuest) {
+              sliderPosition = it.toLong()
+            }
+          },
+          onValueChangeFinished = {
+            if (!isListenTogetherGuest) {
+              sliderPosition?.let {
+                if (isCasting) {
+                  castHandler?.seekTo(it)
+                  lastManualSeekTime = System.currentTimeMillis()
+                } else if (isLanRemote) {
+                  lanSync.seekRemote(it)
+                  lastManualSeekTime = System.currentTimeMillis()
+                } else {
+                  playerConnection.seekTo(it)
+                }
+                position = it
+              }
+              sliderPosition = null
+            }
+          },
+          enabled = !isListenTogetherGuest,
+          isPlaying = effectiveIsPlaying,
+          isBuffering = playbackState == androidx.media3.common.Player.STATE_BUFFERING,
           modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerHorizontalPadding),
         )
       } else {

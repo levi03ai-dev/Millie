@@ -152,8 +152,9 @@ fun SpiderManEqualizer(
 }
 
 /**
- * Spider-Verse capsule seekbar: smooth rounded track (not segmented like Cyberpunk) with a
- * crimson -> magenta -> cyan energy fill and bold circular comic-ring thumb.
+ * Spider-Verse capsule seekbar featuring the animated Spider-Man loading crest as the thumb
+ * (rotating web ring, pulsing halo, white spider emblem, red comic drop shadow) plus a smooth
+ * flowing silk shimmer along the active progress bar and a sweeping web wave while buffering.
  */
 @Composable
 fun SpiderManSeekbar(
@@ -163,6 +164,8 @@ fun SpiderManSeekbar(
   valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
   onValueChangeFinished: (() -> Unit)? = null,
   enabled: Boolean = true,
+  isPlaying: Boolean = true,
+  isBuffering: Boolean = false,
 ) {
   val tokens = MaterialTheme.spiderMan
   val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
@@ -176,13 +179,74 @@ fun SpiderManSeekbar(
   val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
   val currentRange by rememberUpdatedState(valueRange)
 
-  val thumbRadius by
+  val thumbDiameter by
     animateDpAsState(
-      targetValue = if (isDragging) 9.dp else 7.dp,
+      targetValue = if (isDragging) 28.dp else 24.dp,
       animationSpec = SpiderManMotion.snappySpring(),
-      label = "spiderThumbRadius",
+      label = "spiderThumbDiameter",
     )
 
+  val shouldAnimate = isPlaying || isBuffering
+  val spinRotation: Float
+  val pulsePhase: Float
+  val shimmerPhase: Float
+  if (shouldAnimate) {
+    val transition = rememberInfiniteTransition(label = "spiderSeekbarAnim")
+    val sRot by
+      transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec =
+          infiniteRepeatable(
+            animation =
+              tween(
+                durationMillis = if (isBuffering) 1300 else 3600,
+                easing = LinearEasing,
+              ),
+            repeatMode = RepeatMode.Restart,
+          ),
+        label = "spiderSeekSpin",
+      )
+    val pPhase by
+      transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec =
+          infiniteRepeatable(
+            animation =
+              tween(
+                durationMillis = if (isBuffering) 850 else 1550,
+                easing = LinearEasing,
+              ),
+            repeatMode = RepeatMode.Restart,
+          ),
+        label = "spiderSeekPulse",
+      )
+    val shPhase by
+      transition.animateFloat(
+        initialValue = -0.3f,
+        targetValue = 1.3f,
+        animationSpec =
+          infiniteRepeatable(
+            animation =
+              tween(
+                durationMillis = if (isBuffering) 1150 else 2200,
+                easing = LinearEasing,
+              ),
+            repeatMode = RepeatMode.Restart,
+          ),
+        label = "spiderSeekShimmer",
+      )
+    spinRotation = sRot
+    pulsePhase = pPhase
+    shimmerPhase = shPhase
+  } else {
+    spinRotation = 0f
+    pulsePhase = 0f
+    shimmerPhase = -1f
+  }
+
+  val edgePad = 15.dp
   val updateFraction: (Float) -> Unit = { f ->
     val clamped = f.coerceIn(0f, 1f)
     dragFraction = clamped
@@ -194,13 +258,14 @@ fun SpiderManSeekbar(
     modifier =
       modifier
         .fillMaxWidth()
-        .height(34.dp)
+        .height(40.dp)
         .then(
           if (enabled) {
             Modifier.pointerInput(Unit) {
                 detectTapGestures { offset ->
-                  val w = size.width.toFloat().coerceAtLeast(1f)
-                  updateFraction(offset.x / w)
+                  val padPx = edgePad.toPx()
+                  val usable = (size.width - padPx * 2f).coerceAtLeast(1f)
+                  updateFraction((offset.x - padPx) / usable)
                   currentOnFinished?.invoke()
                 }
               }
@@ -208,8 +273,9 @@ fun SpiderManSeekbar(
                 detectHorizontalDragGestures(
                   onDragStart = { offset ->
                     isDragging = true
-                    val w = size.width.toFloat().coerceAtLeast(1f)
-                    updateFraction(offset.x / w)
+                    val padPx = edgePad.toPx()
+                    val usable = (size.width - padPx * 2f).coerceAtLeast(1f)
+                    updateFraction((offset.x - padPx) / usable)
                   },
                   onDragEnd = {
                     isDragging = false
@@ -221,8 +287,9 @@ fun SpiderManSeekbar(
                   },
                   onHorizontalDrag = { change, _ ->
                     change.consume()
-                    val w = size.width.toFloat().coerceAtLeast(1f)
-                    updateFraction(change.position.x / w)
+                    val padPx = edgePad.toPx()
+                    val usable = (size.width - padPx * 2f).coerceAtLeast(1f)
+                    updateFraction((change.position.x - padPx) / usable)
                   },
                 )
               }
@@ -232,52 +299,174 @@ fun SpiderManSeekbar(
         ),
     contentAlignment = Alignment.Center,
   ) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
       val cy = size.height / 2f
-      val r = thumbRadius.toPx()
-      val usableW = (size.width - r * 2f).coerceAtLeast(1f)
-      val activeX = r + usableW * activeFraction
-      val trackH = 5.dp.toPx()
+      val padPx = edgePad.toPx()
+      val r = thumbDiameter.toPx() / 2f
+      val usableW = (size.width - padPx * 2f).coerceAtLeast(1f)
+      val activeX = padPx + usableW * activeFraction
+      val trackH = 6.dp.toPx()
       val trackR = CornerRadius(trackH / 2f, trackH / 2f)
 
-      // Smooth rounded inactive capsule track
+      // Smooth rounded inactive capsule track with subtle comic outline
       drawRoundRect(
-        color = tokens.border.copy(alpha = if (tokens.isDark) 0.7f else 0.85f),
-        topLeft = Offset(r, cy - trackH / 2f),
+        color = tokens.border.copy(alpha = if (tokens.isDark) 0.72f else 0.88f),
+        topLeft = Offset(padPx, cy - trackH / 2f),
         size = Size(usableW, trackH),
         cornerRadius = trackR,
       )
+      drawRoundRect(
+        color = tokens.inkBorder.copy(alpha = if (tokens.isDark) 0.50f else 0.35f),
+        topLeft = Offset(padPx, cy - trackH / 2f),
+        size = Size(usableW, trackH),
+        cornerRadius = trackR,
+        style = Stroke(width = 1.dp.toPx()),
+      )
 
-      // Vibrant crimson -> magenta -> cyan active fill
-      if (activeX > r) {
+      // Sweeping silk loading wave across the whole track while buffering
+      if (isBuffering && shimmerPhase > -0.5f) {
+        val waveCenter = padPx + usableW * shimmerPhase
+        val waveHalf = usableW * 0.22f
         drawRoundRect(
           brush =
-            Brush.horizontalGradient(
-              listOf(tokens.accentRed, tokens.accentMagenta, tokens.accentCyan),
+            Brush.linearGradient(
+              colors =
+                listOf(
+                  Color.Transparent,
+                  tokens.accentCyan.copy(alpha = if (tokens.isDark) 0.50f else 0.38f),
+                  tokens.accentRed.copy(alpha = if (tokens.isDark) 0.55f else 0.42f),
+                  Color.Transparent,
+                ),
+              start = Offset(waveCenter - waveHalf, cy),
+              end = Offset(waveCenter + waveHalf, cy),
             ),
-          topLeft = Offset(r, cy - trackH / 2f),
-          size = Size(activeX - r, trackH),
+          topLeft = Offset(padPx, cy - trackH / 2f),
+          size = Size(usableW, trackH),
           cornerRadius = trackR,
         )
       }
 
-      // Hard offset cyan ring behind circular comic thumb
+      // Vibrant crimson -> magenta -> cyan active fill with flowing silk shimmer
+      val activeW = activeX - padPx
+      if (activeW > 0f) {
+        drawRoundRect(
+          brush =
+            Brush.horizontalGradient(
+              colors = listOf(tokens.accentRed, tokens.accentMagenta, tokens.accentCyan),
+              startX = padPx,
+              endX = padPx + usableW,
+            ),
+          topLeft = Offset(padPx, cy - trackH / 2f),
+          size = Size(activeW, trackH),
+          cornerRadius = trackR,
+        )
+        if (shouldAnimate && shimmerPhase > -0.5f) {
+          val sheenCenter = padPx + activeW * shimmerPhase
+          val sheenHalf = (activeW * 0.24f).coerceAtLeast(18.dp.toPx())
+          drawRoundRect(
+            brush =
+              Brush.linearGradient(
+                colors =
+                  listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = if (isBuffering) 0.62f else 0.42f),
+                    Color.Transparent,
+                  ),
+                start = Offset(sheenCenter - sheenHalf, cy),
+                end = Offset(sheenCenter + sheenHalf, cy),
+              ),
+            topLeft = Offset(padPx, cy - trackH / 2f),
+            size = Size(activeW, trackH),
+            cornerRadius = trackR,
+          )
+        }
+      }
+
+      // Pulsing radiating web halo ring behind the spider medallion
+      if (shouldAnimate) {
+        val haloExtra = (if (isBuffering) 9.dp.toPx() else 6.dp.toPx()) * pulsePhase
+        val haloAlpha = (if (isBuffering) 0.58f else 0.34f) * (1f - pulsePhase)
+        drawCircle(
+          color = tokens.accentRed.copy(alpha = haloAlpha),
+          radius = r + haloExtra,
+          center = Offset(activeX, cy),
+          style = Stroke(width = 1.6.dp.toPx()),
+        )
+        if (isBuffering) {
+          val p2 = (pulsePhase + 0.5f) % 1f
+          drawCircle(
+            color = tokens.accentCyan.copy(alpha = 0.45f * (1f - p2)),
+            radius = r + 9.dp.toPx() * p2,
+            center = Offset(activeX, cy),
+            style = Stroke(width = 1.3.dp.toPx()),
+          )
+        }
+      }
+
+      // Red comic drop shadow behind circular spider medallion
       drawCircle(
-        color = tokens.accentCyan.copy(alpha = 0.85f),
+        color = tokens.accentRed.copy(alpha = if (tokens.isDark) 0.58f else 0.46f),
         radius = r,
-        center = Offset(activeX + 1.5.dp.toPx(), cy + 1.dp.toPx()),
+        center = Offset(activeX + 1.8.dp.toPx(), cy + 2.dp.toPx()),
       )
-      // Bold ink/white circular thumb with crimson ring
-      drawCircle(
-        color = if (tokens.isDark) tokens.canvas else tokens.surface1,
-        radius = r,
-        center = Offset(activeX, cy),
-      )
+      // Crimson circular medallion body with crisp ink border
       drawCircle(
         color = tokens.accentRed,
         radius = r,
         center = Offset(activeX, cy),
-        style = Stroke(width = 2.6.dp.toPx()),
+      )
+      drawCircle(
+        color = tokens.inkBorder,
+        radius = r,
+        center = Offset(activeX, cy),
+        style = Stroke(width = 1.6.dp.toPx()),
+      )
+
+      // Rotating 6-spoke spider-web ring inside medallion
+      val webR = r * 0.86f
+      rotate(degrees = spinRotation, pivot = Offset(activeX, cy)) {
+        for (i in 0 until 6) {
+          val a = i * (PI / 3.0)
+          drawLine(
+            color = Color.White.copy(alpha = 0.34f),
+            start = Offset(activeX, cy),
+            end = Offset(activeX + cos(a).toFloat() * webR, cy + sin(a).toFloat() * webR),
+            strokeWidth = 0.9.dp.toPx(),
+          )
+        }
+        drawCircle(
+          color = Color.White.copy(alpha = 0.30f),
+          radius = webR * 0.70f,
+          center = Offset(activeX, cy),
+          style = Stroke(width = 0.9.dp.toPx()),
+        )
+      }
+    }
+
+    // Crisp white Spider emblem centered on the moving medallion
+    val emblemSize = if (isDragging) 17.dp else 14.dp
+    val breathScale =
+      if (shouldAnimate) {
+        val wave = kotlin.math.sin(pulsePhase * 2.0 * PI).toFloat()
+        1f + (if (isBuffering) 0.11f else 0.06f) * wave
+      } else 1f
+    Box(
+      modifier =
+        Modifier.fillMaxSize().graphicsLayer {
+          val padPx = edgePad.toPx()
+          val usableW = (size.width - padPx * 2f).coerceAtLeast(1f)
+          val cx = padPx + usableW * activeFraction
+          translationX = cx - size.width / 2f
+        },
+      contentAlignment = Alignment.Center,
+    ) {
+      SpiderManEmblemCanvas(
+        color = Color.White,
+        modifier =
+          Modifier.size(emblemSize).graphicsLayer {
+            scaleX = breathScale
+            scaleY = breathScale
+          },
       )
     }
   }

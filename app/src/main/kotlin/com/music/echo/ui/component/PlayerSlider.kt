@@ -50,12 +50,19 @@ fun PlayerSliderTrack(
       val trackH = 5.dp.toPx()
       val trackR = androidx.compose.ui.geometry.CornerRadius(trackH / 2f, trackH / 2f)
 
-      // Smooth rounded inactive capsule track
+      // Smooth rounded inactive capsule track with subtle ink outline
       drawRoundRect(
-        color = spider.border.copy(alpha = if (spider.isDark) 0.7f else 0.85f),
+        color = spider.border.copy(alpha = if (spider.isDark) 0.72f else 0.88f),
         topLeft = Offset(r, cy - trackH / 2f),
         size = androidx.compose.ui.geometry.Size(span, trackH),
         cornerRadius = trackR,
+      )
+      drawRoundRect(
+        color = spider.inkBorder.copy(alpha = if (spider.isDark) 0.45f else 0.30f),
+        topLeft = Offset(r, cy - trackH / 2f),
+        size = androidx.compose.ui.geometry.Size(span, trackH),
+        cornerRadius = trackR,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx()),
       )
 
       // Crimson -> magenta -> cyan gradient active fill
@@ -71,22 +78,27 @@ fun PlayerSliderTrack(
         )
       }
 
-      // Hard offset cyan circle behind bold circular comic thumb
+      // Red comic drop shadow behind crimson circular thumb
       drawCircle(
-        color = spider.accentCyan.copy(alpha = 0.85f),
+        color = spider.accentRed.copy(alpha = if (spider.isDark) 0.55f else 0.45f),
         radius = r,
-        center = Offset(tipX + 1.5.dp.toPx(), cy + 1.dp.toPx()),
-      )
-      drawCircle(
-        color = if (spider.isDark) spider.canvas else spider.surface1,
-        radius = r,
-        center = Offset(tipX, cy),
+        center = Offset(tipX + 1.5.dp.toPx(), cy + 1.5.dp.toPx()),
       )
       drawCircle(
         color = spider.accentRed,
         radius = r,
         center = Offset(tipX, cy),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.6.dp.toPx()),
+      )
+      drawCircle(
+        color = spider.inkBorder,
+        radius = r,
+        center = Offset(tipX, cy),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx()),
+      )
+      drawCircle(
+        color = Color.White,
+        radius = r * 0.34f,
+        center = Offset(tipX, cy),
       )
     }
     return
