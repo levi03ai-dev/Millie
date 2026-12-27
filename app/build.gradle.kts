@@ -39,7 +39,7 @@ android {
     applicationId = vivoIslandPackage ?: "com.millie.music"
     minSdk = 26
     targetSdk = 36
-    versionCode = 174
+    versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 174
     versionName = "1.4.13"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

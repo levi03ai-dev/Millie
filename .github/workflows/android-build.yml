@@ -66,40 +66,44 @@ jobs:
           :lyrics:testDebugUnitTest \
           :app:testUniversalGmsDebugUnitTest
 
-    - name: Decode Keystore
-      if: ${{ env.KEYSTORE_BASE64 != '' }}
-      env:
-        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-      run: |
-        echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
-
-    - name: Build Release APK
-      if: ${{ env.KEYSTORE_BASE64 != '' }}
+    - name: Build Signed Minified Release APK
       env:
         KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
       run: |
+        set -euo pipefail
+        VERSION_CODE=$((174 + ${{ github.run_number }}))
+        echo "Building universal FOSS release APK with versionCode=$VERSION_CODE"
         chmod +x gradlew
-        ./gradlew assembleUniversalGmsRelease
+        if [ -n "${KEYSTORE_BASE64:-}" ]; then
+          echo "Using persistent release keystore from GitHub Secrets"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > keystore.jks
+          ./gradlew assembleUniversalFossRelease -PversionCode="$VERSION_CODE"
+        else
+          echo "WARNING: KEYSTORE_BASE64 secret not set; falling back to ephemeral debug keystore"
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA \
+            -validity 10000
+          ./gradlew assembleUniversalFossRelease -PversionCode="$VERSION_CODE"
+        fi
+        APK_PATH="$(find app/build/outputs/apk -name '*.apk' | head -n 1)"
+        echo "Built APK: $APK_PATH"
+        APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+        if [ -n "$APKSIGNER" ] && [ -n "$APK_PATH" ]; then
+          "$APKSIGNER" verify --print-certs "$APK_PATH"
+        fi
 
-    - name: Build Minified Release APK (debug-signed fallback)
-      if: ${{ env.KEYSTORE_BASE64 == '' }}
-      env:
-        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-      run: |
-        mkdir -p "$HOME/.android"
-        keytool -genkeypair \
-          -keystore "$HOME/.android/debug.keystore" \
-          -storepass android \
-          -alias androiddebugkey \
-          -keypass android \
-          -dname "CN=Android Debug,O=Android,C=US" \
-          -keyalg RSA \
-          -validity 10000
-        chmod +x gradlew
-        ./gradlew assembleUniversalFossRelease
+    - name: Remove decoded keystore
+      if: always()
+      run: rm -f keystore.jks
 
     - name: Upload Universal APK
       uses: actions/upload-artifact@v7

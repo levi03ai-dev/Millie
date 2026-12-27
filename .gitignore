@@ -43,3 +43,8 @@ PixelMusic-main/
 
 # Rust build artifacts
 rust/target/
+
+# Signing keystores (never commit)
+keystore.jks
+*.jks
+*.keystore
