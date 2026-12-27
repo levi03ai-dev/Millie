@@ -181,7 +181,7 @@ fun SpiderManSeekbar(
 
   val spiderSize by
     animateDpAsState(
-      targetValue = if (isDragging) 34.dp else 30.dp,
+      targetValue = if (isDragging) 25.dp else 21.dp,
       animationSpec = SpiderManMotion.snappySpring(),
       label = "spiderSeekSize",
     )
@@ -228,7 +228,7 @@ fun SpiderManSeekbar(
     shimmerPhase = -1f
   }
 
-  val edgePad = 16.dp
+  val edgePad = 12.dp
   val updateFraction: (Float) -> Unit = { f ->
     val clamped = f.coerceIn(0f, 1f)
     dragFraction = clamped
@@ -388,7 +388,7 @@ fun SpiderManSeekbar(
       SpiderManEmblemCanvas(
         color = tokens.accentRed,
         knockoutColor = tokens.canvas,
-        knockoutWidth = 2.6.dp,
+        knockoutWidth = 2.0.dp,
         modifier =
           Modifier.size(spiderSize).graphicsLayer {
             scaleX = breathScale
