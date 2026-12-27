@@ -50,19 +50,12 @@ fun PlayerSliderTrack(
       val trackH = 5.dp.toPx()
       val trackR = androidx.compose.ui.geometry.CornerRadius(trackH / 2f, trackH / 2f)
 
-      // Smooth rounded inactive capsule track with subtle ink outline
+      // Smooth rounded inactive capsule track
       drawRoundRect(
         color = spider.border.copy(alpha = if (spider.isDark) 0.72f else 0.88f),
         topLeft = Offset(r, cy - trackH / 2f),
         size = androidx.compose.ui.geometry.Size(span, trackH),
         cornerRadius = trackR,
-      )
-      drawRoundRect(
-        color = spider.inkBorder.copy(alpha = if (spider.isDark) 0.45f else 0.30f),
-        topLeft = Offset(r, cy - trackH / 2f),
-        size = androidx.compose.ui.geometry.Size(span, trackH),
-        cornerRadius = trackR,
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx()),
       )
 
       // Crimson -> magenta -> cyan gradient active fill
@@ -88,12 +81,6 @@ fun PlayerSliderTrack(
         color = spider.accentRed,
         radius = r,
         center = Offset(tipX, cy),
-      )
-      drawCircle(
-        color = spider.inkBorder,
-        radius = r,
-        center = Offset(tipX, cy),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx()),
       )
       drawCircle(
         color = Color.White,

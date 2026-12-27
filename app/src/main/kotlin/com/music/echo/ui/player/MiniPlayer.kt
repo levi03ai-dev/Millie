@@ -477,7 +477,7 @@ private fun NewMiniPlayer(
     }
   val outlineColor =
     when {
-      isSpiderMan -> spider.inkBorder
+      isSpiderMan -> androidx.compose.ui.graphics.Color.Transparent
       isNothing -> tokens.border
       useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
         glassConfig.textColor.copy(alpha = 0.5f)
@@ -1605,7 +1605,7 @@ private fun MiniPlayerControls(
         contentColor = Color.White,
         webColor = Color.White.copy(alpha = 0.36f),
         shadowColor = spider.accentRed.copy(alpha = if (spider.isDark) 0.58f else 0.45f),
-        outlineColor = spider.inkBorder,
+        outlineColor = Color.Transparent,
         offsetDp = 1.8.dp,
         iconResOverride =
           when {

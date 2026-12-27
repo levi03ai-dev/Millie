@@ -3291,7 +3291,7 @@ fun BottomSheetPlayer(
               if (isNothing || isSpiderMan) CircleShape else RoundedCornerShape(15.dp)
             val nothingSideBorder =
               when {
-                isSpiderMan -> Modifier.border(1.6.dp, spiderTokens.inkBorder, CircleShape)
+                isSpiderMan -> Modifier
                 isNothing -> Modifier.border(1.dp, nothingTokens.border, CircleShape)
                 else -> Modifier
               }
@@ -3386,7 +3386,7 @@ fun BottomSheetPlayer(
                   contentColor = Color.White,
                   webColor = Color.White.copy(alpha = 0.36f),
                   shadowColor = spiderTokens.accentRed.copy(alpha = if (spiderTokens.isDark) 0.62f else 0.48f),
-                  outlineColor = spiderTokens.inkBorder,
+                  outlineColor = Color.Transparent,
                   offsetDp = 3.dp,
                   iconResOverride =
                     if (isListenTogetherGuest) {

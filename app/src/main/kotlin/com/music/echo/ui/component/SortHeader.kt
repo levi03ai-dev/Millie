@@ -93,7 +93,7 @@ inline fun <reified T : Enum<T>> SortHeader(
           ),
         border =
           when {
-            isSpiderMan -> androidx.compose.foundation.BorderStroke(1.5.dp, spider.inkBorder)
+            isSpiderMan -> null
             isCyberpunk -> androidx.compose.foundation.BorderStroke(1.dp, cyber.glowBorder)
             isNothing -> androidx.compose.foundation.BorderStroke(1.dp, tokens.border)
             else -> null
@@ -148,7 +148,7 @@ inline fun <reified T : Enum<T>> SortHeader(
               ),
             border =
               when {
-                isSpiderMan -> androidx.compose.foundation.BorderStroke(1.5.dp, spider.inkBorder)
+                isSpiderMan -> null
                 isCyberpunk -> androidx.compose.foundation.BorderStroke(1.dp, cyber.glowBorder)
                 isNothing -> androidx.compose.foundation.BorderStroke(1.dp, tokens.border)
                 else -> null

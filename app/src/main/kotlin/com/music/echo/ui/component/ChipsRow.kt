@@ -115,8 +115,6 @@ fun <E> ChipsRow(
                 shadowColorOverride =
                   if (isSelected) spider.accentRed.copy(alpha = if (spider.isDark) 0.72f else 0.55f)
                   else spider.accentRed.copy(alpha = if (spider.isDark) 0.42f else 0.48f),
-                outlineColorOverride =
-                  if (isSelected) spider.inkBorder else spider.inkBorder,
               )
               .clip(CircleShape)
               .background(if (isSelected) spider.accentRed else spider.surface1)
@@ -444,7 +442,7 @@ fun <Int> ChoiceChipsRow(
         VerticalDivider(
           color =
             when {
-              isSpiderMan -> spider.inkBorder.copy(alpha = 0.45f)
+              isSpiderMan -> spider.border
               isCyberpunk -> cyber.border
               isNothing -> tokens.border
               else -> MaterialTheme.colorScheme.outlineVariant
@@ -577,8 +575,6 @@ fun <Int> ChoiceChipsRow(
                         if (isSelected)
                           spider.accentRed.copy(alpha = if (spider.isDark) 0.72f else 0.55f)
                         else null,
-                      outlineColorOverride =
-                        if (isSelected && !spider.isDark) spider.inkBorder else null,
                     )
                   isCyberpunk && isSelected ->
                     Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = true)

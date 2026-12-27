@@ -163,7 +163,7 @@ fun NavigationTitle(
             shape = CircleShape,
             color = spider.accentRed,
             contentColor = androidx.compose.ui.graphics.Color.White,
-            border = BorderStroke(1.4.dp, spider.inkBorder),
+            border = null,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             modifier = Modifier.size(34.dp),

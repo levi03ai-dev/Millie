@@ -1121,7 +1121,7 @@ fun Lyrics(
             },
           border =
             when {
-              isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+              isSpiderMan -> null
               isCyberpunk -> BorderStroke(1.dp, cyberTokens.glowBorder)
               isNothing -> BorderStroke(1.dp, nothingTokens.border)
               else -> null
@@ -1237,7 +1237,7 @@ fun Lyrics(
           elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
           border =
             when {
-              isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+              isSpiderMan -> null
               isCyberpunk -> BorderStroke(1.dp, cyberTokens.glowBorder)
               isNothing -> BorderStroke(1.dp, nothingTokens.border)
               else -> null
@@ -1324,7 +1324,7 @@ fun Lyrics(
                 },
               border =
                 when {
-                  isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+                  isSpiderMan -> null
                   isCyberpunk -> BorderStroke(1.dp, cyberTokens.border)
                   isNothing -> BorderStroke(1.dp, nothingTokens.border)
                   else -> null
@@ -1370,7 +1370,7 @@ fun Lyrics(
                 },
               border =
                 when {
-                  isSpiderMan -> BorderStroke(1.5.dp, spiderTokens.inkBorder)
+                  isSpiderMan -> null
                   isCyberpunk -> BorderStroke(1.dp, cyberTokens.border)
                   isNothing -> BorderStroke(1.dp, nothingTokens.border)
                   else -> null

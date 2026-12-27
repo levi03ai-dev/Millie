@@ -1617,7 +1617,7 @@ fun PlaylistThumbnail(
   val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
   val borderModifier =
     when {
-      isSpiderMan -> Modifier.border(1.5.dp, spiderTokens.inkBorder, shape)
+      isSpiderMan -> Modifier
       isNothing -> Modifier.border(1.dp, nothingTokens.border, shape)
       else -> Modifier
     }

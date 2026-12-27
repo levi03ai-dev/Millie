@@ -742,8 +742,8 @@ private fun SpiderManThemeModeCard(
         .clip(shape)
         .background(preview.surface1)
         .border(
-          width = if (isSelected) 2.dp else 1.4.dp,
-          color = if (isSelected) preview.accentRed else preview.inkBorder,
+          width = if (isSelected) 2.dp else 0.dp,
+          color = if (isSelected) preview.accentRed else Color.Transparent,
           shape = shape,
         )
         .spiderManWebCorner(alpha = if (darkPreview) 0.14f else 0.10f)
@@ -762,7 +762,11 @@ private fun SpiderManThemeModeCard(
         modifier =
           Modifier.clip(CircleShape)
             .background(preview.accentRed)
-            .border(1.2.dp, if (darkPreview) preview.accentCyan else preview.inkBorder, CircleShape)
+            .border(
+              width = if (darkPreview) 1.2.dp else 0.dp,
+              color = if (darkPreview) preview.accentCyan else Color.Transparent,
+              shape = CircleShape,
+            )
             .padding(horizontal = 11.dp, vertical = 6.dp),
       ) {
         Box(modifier = Modifier.size(width = 4.dp, height = 10.dp).clip(CircleShape).background(Color.White))

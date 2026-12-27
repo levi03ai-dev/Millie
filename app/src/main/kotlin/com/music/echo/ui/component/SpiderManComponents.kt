@@ -289,19 +289,12 @@ fun SpiderManSeekbar(
       val trackH = 6.dp.toPx()
       val trackR = CornerRadius(trackH / 2f, trackH / 2f)
 
-      // Smooth rounded inactive capsule track with subtle comic outline
+      // Smooth rounded inactive capsule track
       drawRoundRect(
         color = tokens.border.copy(alpha = if (tokens.isDark) 0.72f else 0.88f),
         topLeft = Offset(padPx, cy - trackH / 2f),
         size = Size(usableW, trackH),
         cornerRadius = trackR,
-      )
-      drawRoundRect(
-        color = tokens.inkBorder.copy(alpha = if (tokens.isDark) 0.50f else 0.35f),
-        topLeft = Offset(padPx, cy - trackH / 2f),
-        size = Size(usableW, trackH),
-        cornerRadius = trackR,
-        style = Stroke(width = 1.dp.toPx()),
       )
 
       // Sweeping silk loading wave across the whole track while buffering
@@ -450,8 +443,8 @@ fun SpiderManSwitch(
       targetValue =
         when {
           checked && tokens.isDark -> tokens.accentCyan.copy(alpha = 0.85f)
-          checked -> tokens.inkBorder
-          else -> tokens.inkBorder.copy(alpha = 0.7f)
+          checked -> tokens.accentRed
+          else -> tokens.border
         },
       animationSpec = tween(SpiderManMotion.FastDurationMs),
       label = "spiderSwitchBorder",
@@ -486,8 +479,7 @@ fun SpiderManSwitch(
         Modifier.offset { IntOffset(thumbOffset.roundToPx(), 0) }
           .size(20.dp)
           .clip(CircleShape)
-          .background(if (checked) Color.White else tokens.textSecondary)
-          .border(1.dp, if (checked) tokens.inkBorder.copy(alpha = 0.2f) else Color.Transparent, CircleShape),
+          .background(if (checked) Color.White else tokens.textSecondary),
     )
   }
 }
@@ -673,12 +665,11 @@ fun Modifier.spiderManComicBorder(
         else -> tokens.accentRed.copy(alpha = if (tokens.isDark) 0.52f else 0.55f)
       }
   val outlineColor =
-    outlineColorOverride
-      ?: when {
-        highlighted && tokens.isDark -> tokens.accentRed
-        highlighted -> tokens.inkBorder
-        else -> tokens.inkBorder
-      }
+    when {
+      outlineColorOverride != null && outlineColorOverride != tokens.inkBorder ->
+        outlineColorOverride
+      else -> Color.Transparent
+    }
   return this
     .drawBehind {
       val d = offsetDp.toPx()
@@ -692,7 +683,7 @@ fun Modifier.spiderManComicBorder(
     .drawWithContent {
       drawContent()
       val strokePx = strokeWidthDp.toPx()
-      if (strokePx > 0f) {
+      if (strokePx > 0f && outlineColor.alpha > 0f) {
         val outline = shape.createOutline(size, layoutDirection, this)
         drawOutline(
           outline = outline,
@@ -757,7 +748,7 @@ fun SpiderManPlayPauseButton(
   contentColor: Color = Color.White,
   webColor: Color = Color.White.copy(alpha = 0.34f),
   shadowColor: Color = MaterialTheme.spiderMan.accentRed.copy(alpha = 0.52f),
-  outlineColor: Color = MaterialTheme.spiderMan.inkBorder,
+  outlineColor: Color = Color.Transparent,
   offsetDp: Dp = 2.5.dp,
   iconResOverride: Int? = null,
   contentDescription: String? = null,
@@ -1111,7 +1102,6 @@ fun SpiderManPullToRefreshIndicator(
             offsetDp = 2.dp,
             strokeWidthDp = 1.6.dp,
             shadowColorOverride = tokens.accentRed.copy(alpha = 0.65f),
-            outlineColorOverride = tokens.inkBorder,
           )
           .clip(CircleShape)
           .background(tokens.accentRed),
@@ -1178,17 +1168,9 @@ fun SpiderManArtworkFrame(
               color = tokens.accentRed.copy(alpha = if (tokens.isDark) 0.65f else 0.88f),
             )
           }
-          if (!tokens.isDark) {
-            drawOutline(
-              outline = outline,
-              color = tokens.inkBorder,
-              style = Stroke(width = 2.dp.toPx()),
-            )
-          }
         }
         .clip(shape)
-        .background(tokens.surface1)
-        .border(1.8.dp, if (tokens.isDark) tokens.accentRed.copy(alpha = 0.7f) else tokens.inkBorder, shape),
+        .background(tokens.surface1),
   ) {
     content()
   }

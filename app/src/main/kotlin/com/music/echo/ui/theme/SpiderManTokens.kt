@@ -282,7 +282,7 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
       onError = Color.White,
       errorContainer = t.accentRed.copy(alpha = 0.12f),
       onErrorContainer = t.accentRed,
-      outline = t.inkBorder,
+      outline = t.border,
       outlineVariant = t.border,
       scrim = Color.Black.copy(alpha = 0.45f),
       surfaceBright = t.surface1,

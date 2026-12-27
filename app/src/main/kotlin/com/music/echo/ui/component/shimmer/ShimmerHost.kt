@@ -123,7 +123,6 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
                 strokeWidthDp = 1.4.dp,
                 shadowColorOverride =
                   spider.accentRed.copy(alpha = if (spider.isDark) 0.35f else 0.28f),
-                outlineColorOverride = spider.inkBorder.copy(alpha = 0.48f),
               )
             else Modifier,
           )
@@ -165,7 +164,6 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
               strokeWidthDp = 1.6.dp,
               shadowColorOverride =
                 spider.accentRed.copy(alpha = if (spider.isDark) 0.48f else 0.40f),
-              outlineColorOverride = spider.inkBorder.copy(alpha = 0.72f),
             )
             .clip(spider.cardShape)
             .background(spider.surface1),
@@ -253,7 +251,6 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
                         strokeWidthDp = 1.4.dp,
                         shadowColorOverride =
                           spider.accentRed.copy(alpha = if (spider.isDark) 0.35f else 0.28f),
-                        outlineColorOverride = spider.inkBorder.copy(alpha = 0.48f),
                       )
                     else Modifier,
                   )

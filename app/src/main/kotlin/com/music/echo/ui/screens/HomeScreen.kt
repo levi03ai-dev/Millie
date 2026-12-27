@@ -1175,7 +1175,7 @@ fun HomeScreen(
                                 color =
                                   when {
                                     isSpiderMan && isActive -> spider.accentRed
-                                    isSpiderMan -> spider.inkBorder
+                                    isSpiderMan -> androidx.compose.ui.graphics.Color.Transparent
                                     isCyberpunk && isActive -> cyber.accentCyan
                                     isCyberpunk -> cyber.glowBorder
                                     isNothing -> tokens.border
