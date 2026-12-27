@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -701,7 +702,7 @@ fun Modifier.spiderManComicBorder(
             lineTo(-pad, size.height + pad)
             close()
           }
-        androidx.compose.ui.graphics.drawscope.clipPath(upperLeftClip) {
+        clipPath(upperLeftClip) {
           drawOutline(
             outline = outline,
             color = outlineColor,
