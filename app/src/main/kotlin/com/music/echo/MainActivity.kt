@@ -90,7 +90,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import echo.music.iad1tya.ui.component.cyberpunkScanlines
-import echo.music.iad1tya.ui.component.spiderManHalftoneCorner
+import echo.music.iad1tya.ui.component.spiderManWebLeftMiddle
 import echo.music.iad1tya.ui.component.spiderManWebCorner
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.spiderMan
@@ -901,7 +901,10 @@ class MainActivity : ComponentActivity() {
         when {
           isSpiderManTheme ->
             Modifier.spiderManWebCorner(alpha = if (spiderTokens.isDark) 0.065f else 0.045f)
-              .spiderManHalftoneCorner(alpha = if (spiderTokens.isDark) 0.23f else 0.18f)
+              .spiderManWebLeftMiddle(
+                alpha = if (spiderTokens.isDark) 0.085f else 0.065f,
+                widthFraction = 0.20f,
+              )
           isCyberpunkTheme -> Modifier.cyberpunkScanlines()
           else -> Modifier
         }

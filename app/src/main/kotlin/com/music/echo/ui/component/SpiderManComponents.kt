@@ -886,49 +886,47 @@ fun SpiderManPlayPauseButton(
 }
 
 /**
- * Lightweight Ben-Day halftone comic-dot background wash radiating from the bottom-left corner
- * (opposite the top-right spider-web). Zero blur, pure native vector draw for 120fps.
+ * Lightweight subtle spider-web accent anchored along the vertical middle of the left screen edge,
+ * spanning roughly 20% of the screen width to balance the top-right corner web.
  */
 @Composable
-fun Modifier.spiderManHalftoneCorner(
-  alpha: Float = 0.18f,
+fun Modifier.spiderManWebLeftMiddle(
+  alpha: Float = 0.08f,
+  widthFraction: Float = 0.20f,
 ): Modifier {
   val tokens = MaterialTheme.spiderMan
-  val dotColor = tokens.accentRed.copy(alpha = alpha)
+  val lineColor = (if (tokens.isDark) tokens.accentCyan else tokens.inkBorder).copy(alpha = alpha)
   return this.drawWithContent {
     drawContent()
     if (size.width <= 0f || size.height <= 0f) return@drawWithContent
-    val step = 13.dp.toPx()
-    val rx = size.width * 0.92f
-    val ry = size.height * 0.44f
-    val maxRadius = 3.8.dp.toPx()
-    val minRadius = 0.55.dp.toPx()
-    val cols = (rx / step).toInt() + 1
-    val rows = (ry / step).toInt() + 1
-    val originY = size.height
-    for (row in 0..rows) {
-      val y = originY - row * step
-      val rowOffset = if (row % 2 == 1) step * 0.5f else 0f
-      val ny = (originY - y) / ry
-      val ny2 = ny * ny
-      if (ny2 >= 1f) continue
-      for (col in 0..cols) {
-        val x = col * step + rowOffset
-        val nx = x / rx
-        val distSq = nx * nx + ny2
-        if (distSq < 1f) {
-          val dist = kotlin.math.sqrt(distSq)
-          val t = 1f - dist
-          val radius = maxRadius * t
-          if (radius >= minRadius) {
-            drawCircle(
-              color = dotColor.copy(alpha = dotColor.alpha * (0.35f + 0.65f * t)),
-              radius = radius,
-              center = Offset(x, y),
-            )
-          }
-        }
+    val origin = Offset(0f, size.height * 0.5f)
+    val maxR = size.width * widthFraction
+    val rays = 7
+    val startAngle = -PI * 0.48
+    val sweepAngle = PI * 0.96
+    val angles = (0..rays).map { startAngle + sweepAngle * (it.toFloat() / rays) }
+    val strokeW = 1.dp.toPx()
+    angles.forEach { a ->
+      val end = Offset(origin.x + cos(a).toFloat() * maxR, origin.y + sin(a).toFloat() * maxR)
+      drawLine(color = lineColor, start = origin, end = end, strokeWidth = strokeW)
+    }
+    val ringStroke = Stroke(width = 0.9.dp.toPx())
+    val path = Path()
+    listOf(0.32f, 0.60f, 0.88f).forEach { ring ->
+      val r = maxR * ring
+      val dip = r * 0.84f
+      path.reset()
+      for (i in 0 until angles.lastIndex) {
+        val a1 = angles[i]
+        val a2 = angles[i + 1]
+        val aMid = (a1 + a2) * 0.5
+        val p1 = Offset(origin.x + cos(a1).toFloat() * r, origin.y + sin(a1).toFloat() * r)
+        val p2 = Offset(origin.x + cos(a2).toFloat() * r, origin.y + sin(a2).toFloat() * r)
+        val ctrl = Offset(origin.x + cos(aMid).toFloat() * dip, origin.y + sin(aMid).toFloat() * dip)
+        if (i == 0) path.moveTo(p1.x, p1.y)
+        path.quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
       }
+      drawPath(path = path, color = lineColor, style = ringStroke)
     }
   }
 }
