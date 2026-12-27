@@ -152,9 +152,9 @@ fun SpiderManEqualizer(
 }
 
 /**
- * Spider-Verse capsule seekbar featuring the animated Spider-Man loading crest as the thumb
- * (rotating web ring, pulsing halo, white spider emblem, red comic drop shadow) plus a smooth
- * flowing silk shimmer along the active progress bar and a sweeping web wave while buffering.
+ * Spider-Verse capsule seekbar featuring a bare floating animated spider emblem (no outer circle
+ * or medallion background) with a crisp die-cut cutout over the track, plus a smooth flowing silk
+ * shimmer along the active progress bar and a sweeping web wave while buffering.
  */
 @Composable
 fun SpiderManSeekbar(
@@ -179,34 +179,18 @@ fun SpiderManSeekbar(
   val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
   val currentRange by rememberUpdatedState(valueRange)
 
-  val thumbDiameter by
+  val spiderSize by
     animateDpAsState(
-      targetValue = if (isDragging) 28.dp else 24.dp,
+      targetValue = if (isDragging) 34.dp else 30.dp,
       animationSpec = SpiderManMotion.snappySpring(),
-      label = "spiderThumbDiameter",
+      label = "spiderSeekSize",
     )
 
   val shouldAnimate = isPlaying || isBuffering
-  val spinRotation: Float
   val pulsePhase: Float
   val shimmerPhase: Float
   if (shouldAnimate) {
     val transition = rememberInfiniteTransition(label = "spiderSeekbarAnim")
-    val sRot by
-      transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-          infiniteRepeatable(
-            animation =
-              tween(
-                durationMillis = if (isBuffering) 1300 else 3600,
-                easing = LinearEasing,
-              ),
-            repeatMode = RepeatMode.Restart,
-          ),
-        label = "spiderSeekSpin",
-      )
     val pPhase by
       transition.animateFloat(
         initialValue = 0f,
@@ -237,16 +221,14 @@ fun SpiderManSeekbar(
           ),
         label = "spiderSeekShimmer",
       )
-    spinRotation = sRot
     pulsePhase = pPhase
     shimmerPhase = shPhase
   } else {
-    spinRotation = 0f
     pulsePhase = 0f
     shimmerPhase = -1f
   }
 
-  val edgePad = 15.dp
+  val edgePad = 16.dp
   val updateFraction: (Float) -> Unit = { f ->
     val clamped = f.coerceIn(0f, 1f)
     dragFraction = clamped
@@ -302,7 +284,6 @@ fun SpiderManSeekbar(
     Canvas(modifier = Modifier.fillMaxSize()) {
       val cy = size.height / 2f
       val padPx = edgePad.toPx()
-      val r = thumbDiameter.toPx() / 2f
       val usableW = (size.width - padPx * 2f).coerceAtLeast(1f)
       val activeX = padPx + usableW * activeFraction
       val trackH = 6.dp.toPx()
@@ -381,75 +362,19 @@ fun SpiderManSeekbar(
           )
         }
       }
-
-      // Pulsing radiating web halo ring behind the spider medallion
-      if (shouldAnimate) {
-        val haloExtra = (if (isBuffering) 9.dp.toPx() else 6.dp.toPx()) * pulsePhase
-        val haloAlpha = (if (isBuffering) 0.58f else 0.34f) * (1f - pulsePhase)
-        drawCircle(
-          color = tokens.accentRed.copy(alpha = haloAlpha),
-          radius = r + haloExtra,
-          center = Offset(activeX, cy),
-          style = Stroke(width = 1.6.dp.toPx()),
-        )
-        if (isBuffering) {
-          val p2 = (pulsePhase + 0.5f) % 1f
-          drawCircle(
-            color = tokens.accentCyan.copy(alpha = 0.45f * (1f - p2)),
-            radius = r + 9.dp.toPx() * p2,
-            center = Offset(activeX, cy),
-            style = Stroke(width = 1.3.dp.toPx()),
-          )
-        }
-      }
-
-      // Red comic drop shadow behind circular spider medallion
-      drawCircle(
-        color = tokens.accentRed.copy(alpha = if (tokens.isDark) 0.58f else 0.46f),
-        radius = r,
-        center = Offset(activeX + 1.8.dp.toPx(), cy + 2.dp.toPx()),
-      )
-      // Crimson circular medallion body with crisp ink border
-      drawCircle(
-        color = tokens.accentRed,
-        radius = r,
-        center = Offset(activeX, cy),
-      )
-      drawCircle(
-        color = tokens.inkBorder,
-        radius = r,
-        center = Offset(activeX, cy),
-        style = Stroke(width = 1.6.dp.toPx()),
-      )
-
-      // Rotating 6-spoke spider-web ring inside medallion
-      val webR = r * 0.86f
-      rotate(degrees = spinRotation, pivot = Offset(activeX, cy)) {
-        for (i in 0 until 6) {
-          val a = i * (PI / 3.0)
-          drawLine(
-            color = Color.White.copy(alpha = 0.34f),
-            start = Offset(activeX, cy),
-            end = Offset(activeX + cos(a).toFloat() * webR, cy + sin(a).toFloat() * webR),
-            strokeWidth = 0.9.dp.toPx(),
-          )
-        }
-        drawCircle(
-          color = Color.White.copy(alpha = 0.30f),
-          radius = webR * 0.70f,
-          center = Offset(activeX, cy),
-          style = Stroke(width = 0.9.dp.toPx()),
-        )
-      }
     }
 
-    // Crisp white Spider emblem centered on the moving medallion
-    val emblemSize = if (isDragging) 17.dp else 14.dp
+    // Bare floating Spider emblem (no outer circle/medallion background) with subtle die-cut cutout
     val breathScale =
       if (shouldAnimate) {
         val wave = kotlin.math.sin(pulsePhase * 2.0 * PI).toFloat()
-        1f + (if (isBuffering) 0.11f else 0.06f) * wave
+        1f + (if (isBuffering) 0.12f else 0.06f) * wave
       } else 1f
+    val swayDegrees =
+      if (shouldAnimate) {
+        val wave = kotlin.math.sin(pulsePhase * 2.0 * PI).toFloat()
+        (if (isBuffering) 9f else 4f) * wave
+      } else 0f
     Box(
       modifier =
         Modifier.fillMaxSize().graphicsLayer {
@@ -461,11 +386,14 @@ fun SpiderManSeekbar(
       contentAlignment = Alignment.Center,
     ) {
       SpiderManEmblemCanvas(
-        color = Color.White,
+        color = tokens.accentRed,
+        knockoutColor = tokens.canvas,
+        knockoutWidth = 2.6.dp,
         modifier =
-          Modifier.size(emblemSize).graphicsLayer {
+          Modifier.size(spiderSize).graphicsLayer {
             scaleX = breathScale
             scaleY = breathScale
+            rotationZ = swayDegrees
           },
       )
     }
@@ -1010,56 +938,69 @@ fun Modifier.spiderManHalftoneCorner(
 fun SpiderManEmblemCanvas(
   color: Color,
   modifier: Modifier = Modifier,
+  knockoutColor: Color = Color.Transparent,
+  knockoutWidth: Dp = 0.dp,
 ) {
   Canvas(modifier = modifier) {
     val cx = size.width / 2f
     val cy = size.height / 2f
     val s = size.minDimension
-    val legStroke = Stroke(width = (s * 0.068f).coerceAtLeast(1.2.dp.toPx()))
-
-    // Stylized body (head + abdomen)
-    drawOval(
-      color = color,
-      topLeft = Offset(cx - s * 0.08f, cy - s * 0.16f),
-      size = Size(s * 0.16f, s * 0.15f),
-    )
-    drawOval(
-      color = color,
-      topLeft = Offset(cx - s * 0.11f, cy - s * 0.02f),
-      size = Size(s * 0.22f, s * 0.24f),
-    )
-
-    // 4 pairs of sharp angled Spider-Verse legs (mirrored left/right)
+    val baseStrokeW = (s * 0.068f).coerceAtLeast(1.2.dp.toPx())
     val path = Path()
-    for (dir in listOf(-1f, 1f)) {
-      // Upper front leg
-      path.reset()
-      path.moveTo(cx + dir * s * 0.07f, cy - s * 0.07f)
-      path.lineTo(cx + dir * s * 0.24f, cy - s * 0.24f)
-      path.lineTo(cx + dir * s * 0.34f, cy - s * 0.38f)
-      drawPath(path, color = color, style = legStroke)
 
-      // Mid-upper leg
-      path.reset()
-      path.moveTo(cx + dir * s * 0.09f, cy - s * 0.01f)
-      path.lineTo(cx + dir * s * 0.31f, cy - s * 0.11f)
-      path.lineTo(cx + dir * s * 0.42f, cy - s * 0.22f)
-      drawPath(path, color = color, style = legStroke)
+    fun drawSpiderPass(passColor: Color, extraPx: Float) {
+      val pad = extraPx / 2f
+      val legStroke =
+        Stroke(
+          width = baseStrokeW + extraPx,
+          cap = androidx.compose.ui.graphics.StrokeCap.Round,
+          join = androidx.compose.ui.graphics.StrokeJoin.Round,
+        )
 
-      // Mid-lower leg
-      path.reset()
-      path.moveTo(cx + dir * s * 0.09f, cy + s * 0.05f)
-      path.lineTo(cx + dir * s * 0.32f, cy + s * 0.08f)
-      path.lineTo(cx + dir * s * 0.40f, cy + s * 0.22f)
-      drawPath(path, color = color, style = legStroke)
+      // Stylized body (head + abdomen)
+      drawOval(
+        color = passColor,
+        topLeft = Offset(cx - s * 0.08f - pad, cy - s * 0.16f - pad),
+        size = Size(s * 0.16f + extraPx, s * 0.15f + extraPx),
+      )
+      drawOval(
+        color = passColor,
+        topLeft = Offset(cx - s * 0.11f - pad, cy - s * 0.02f - pad),
+        size = Size(s * 0.22f + extraPx, s * 0.24f + extraPx),
+      )
 
-      // Rear lower leg
-      path.reset()
-      path.moveTo(cx + dir * s * 0.07f, cy + s * 0.11f)
-      path.lineTo(cx + dir * s * 0.22f, cy + s * 0.24f)
-      path.lineTo(cx + dir * s * 0.28f, cy + s * 0.40f)
-      drawPath(path, color = color, style = legStroke)
+      // 4 pairs of sharp angled Spider-Verse legs (mirrored left/right)
+      for (dir in listOf(-1f, 1f)) {
+        path.reset()
+        path.moveTo(cx + dir * s * 0.07f, cy - s * 0.07f)
+        path.lineTo(cx + dir * s * 0.24f, cy - s * 0.24f)
+        path.lineTo(cx + dir * s * 0.34f, cy - s * 0.38f)
+        drawPath(path, color = passColor, style = legStroke)
+
+        path.reset()
+        path.moveTo(cx + dir * s * 0.09f, cy - s * 0.01f)
+        path.lineTo(cx + dir * s * 0.31f, cy - s * 0.11f)
+        path.lineTo(cx + dir * s * 0.42f, cy - s * 0.22f)
+        drawPath(path, color = passColor, style = legStroke)
+
+        path.reset()
+        path.moveTo(cx + dir * s * 0.09f, cy + s * 0.05f)
+        path.lineTo(cx + dir * s * 0.32f, cy + s * 0.08f)
+        path.lineTo(cx + dir * s * 0.40f, cy + s * 0.22f)
+        drawPath(path, color = passColor, style = legStroke)
+
+        path.reset()
+        path.moveTo(cx + dir * s * 0.07f, cy + s * 0.11f)
+        path.lineTo(cx + dir * s * 0.22f, cy + s * 0.24f)
+        path.lineTo(cx + dir * s * 0.28f, cy + s * 0.40f)
+        drawPath(path, color = passColor, style = legStroke)
+      }
     }
+
+    if (knockoutColor.alpha > 0f && knockoutWidth > 0.dp) {
+      drawSpiderPass(passColor = knockoutColor, extraPx = knockoutWidth.toPx())
+    }
+    drawSpiderPass(passColor = color, extraPx = 0f)
   }
 }
 
