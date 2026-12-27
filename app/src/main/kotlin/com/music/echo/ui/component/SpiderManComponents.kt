@@ -1159,8 +1159,9 @@ fun SpiderManPullToRefreshIndicator(
 }
 
 /**
- * Distinct Spider-Verse rounded artwork frame with a softly blended cyan/crimson ambient glow
- * and smooth dominant-color elevation shadow (no hard opaque sticker strips or breathing zoom).
+ * Distinct Spider-Verse rounded artwork frame with a subtle cyan-to-crimson hairline gradient rim.
+ * Soft ambient glow is rendered on the unclipped full-screen Player background so no shadow seam
+ * is ever clipped by the artwork pager bounds.
  */
 @Composable
 fun SpiderManArtworkFrame(
@@ -1171,48 +1172,20 @@ fun SpiderManArtworkFrame(
   content: @Composable () -> Unit,
 ) {
   val tokens = MaterialTheme.spiderMan
-  val shadowBase =
-    when {
-      ambientShadowColor != Color.Unspecified && ambientShadowColor != Color.Transparent ->
-        ambientShadowColor
-      else -> tokens.accentRed
-    }
-  val shadowTint = shadowBase.copy(alpha = if (tokens.isDark) 0.48f else 0.54f)
-  val cyanGlow = tokens.accentCyan
-  val redGlow = tokens.accentRed
+  val rimBrush =
+    Brush.linearGradient(
+      colors =
+        listOf(
+          tokens.accentCyan.copy(alpha = if (tokens.isDark) 0.45f else 0.36f),
+          tokens.accentRed.copy(alpha = if (tokens.isDark) 0.52f else 0.42f),
+        ),
+    )
   Box(
     modifier =
       modifier
-        .drawBehind {
-          val outline = shape.createOutline(size, layoutDirection, this)
-          // Soft feathered dual-tone glow (cyan top-left, crimson bottom-right) blending smoothly
-          val steps = listOf(1.5f to 0.22f, 3.0f to 0.13f, 5.0f to 0.06f)
-          steps.forEach { (dpVal, baseAlpha) ->
-            val d = dpVal.dp.toPx()
-            val aScale = if (tokens.isDark) 0.85f else 1f
-            translate(left = -d, top = -d * 0.65f) {
-              drawOutline(
-                outline = outline,
-                color = cyanGlow.copy(alpha = baseAlpha * aScale),
-              )
-            }
-            translate(left = d, top = d * 0.75f) {
-              drawOutline(
-                outline = outline,
-                color = redGlow.copy(alpha = baseAlpha * 1.15f * aScale),
-              )
-            }
-          }
-        }
-        .graphicsLayer {
-          shadowElevation = (if (tokens.isDark) 24.dp else 28.dp).toPx()
-          this.shape = shape
-          clip = false
-          this.ambientShadowColor = shadowTint
-          this.spotShadowColor = shadowTint
-        }
         .clip(shape)
-        .background(tokens.surface1),
+        .background(tokens.surface1)
+        .border(width = 1.25.dp, brush = rimBrush, shape = shape),
   ) {
     content()
   }

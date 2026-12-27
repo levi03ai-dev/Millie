@@ -1311,8 +1311,9 @@ fun BottomSheetPlayer(
           ?: playerConnection.player.currentMediaItem?.mediaMetadata?.artworkUri?.toString()
       Box(modifier = Modifier.fillMaxSize().background(bottomSheetBackgroundColor)) {
         if (isSpiderMan && spiderAmbientPrimary.alpha > 0.01f) {
-          val topGlowAlpha = if (spiderTokens.isDark) 0.26f else 0.34f
-          val midGlowAlpha = if (spiderTokens.isDark) 0.10f else 0.14f
+          val topGlowAlpha = if (spiderTokens.isDark) 0.28f else 0.32f
+          val upperMidAlpha = if (spiderTokens.isDark) 0.16f else 0.18f
+          val lowerMidAlpha = if (spiderTokens.isDark) 0.06f else 0.08f
           Box(
             modifier =
               Modifier.fillMaxSize()
@@ -1324,15 +1325,17 @@ fun BottomSheetPlayer(
                         colorStops =
                           arrayOf(
                             0.0f to spiderAmbientPrimary.copy(alpha = topGlowAlpha),
-                            0.44f to spiderAmbientSecondary.copy(alpha = midGlowAlpha),
-                            0.78f to Color.Transparent,
+                            0.30f to spiderAmbientPrimary.copy(alpha = upperMidAlpha),
+                            0.58f to spiderAmbientSecondary.copy(alpha = lowerMidAlpha),
+                            0.84f to spiderAmbientSecondary.copy(alpha = lowerMidAlpha * 0.25f),
+                            1.0f to Color.Transparent,
                           ),
                         center =
                           androidx.compose.ui.geometry.Offset(
                             size.width * 0.5f,
-                            size.height * 0.30f,
+                            size.height * 0.28f,
                           ),
-                        radius = size.maxDimension * 0.52f,
+                        radius = size.maxDimension * 0.62f,
                       ),
                   )
                 },
