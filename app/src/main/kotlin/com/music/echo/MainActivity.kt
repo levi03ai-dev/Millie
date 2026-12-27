@@ -901,7 +901,7 @@ class MainActivity : ComponentActivity() {
         when {
           isSpiderManTheme ->
             Modifier.spiderManWebCorner(alpha = if (spiderTokens.isDark) 0.065f else 0.045f)
-              .spiderManHalftoneCorner(alpha = if (spiderTokens.isDark) 0.10f else 0.075f)
+              .spiderManHalftoneCorner(alpha = if (spiderTokens.isDark) 0.23f else 0.18f)
           isCyberpunkTheme -> Modifier.cyberpunkScanlines()
           else -> Modifier
         }

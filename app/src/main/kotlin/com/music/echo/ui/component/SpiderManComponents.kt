@@ -963,30 +963,36 @@ fun SpiderManPlayPauseButton(
  */
 @Composable
 fun Modifier.spiderManHalftoneCorner(
-  alpha: Float = 0.08f,
+  alpha: Float = 0.18f,
 ): Modifier {
   val tokens = MaterialTheme.spiderMan
   val dotColor = tokens.accentRed.copy(alpha = alpha)
   return this.drawWithContent {
     drawContent()
-    val step = 14.dp.toPx()
-    val maxDist = minOf(size.width, size.height) * 0.62f
-    val maxRadius = 2.9.dp.toPx()
-    val cols = (maxDist / step).toInt() + 1
-    val rows = (maxDist / step).toInt() + 1
+    if (size.width <= 0f || size.height <= 0f) return@drawWithContent
+    val step = 13.dp.toPx()
+    val rx = size.width * 0.92f
+    val ry = size.height * 0.44f
+    val maxRadius = 3.8.dp.toPx()
+    val minRadius = 0.55.dp.toPx()
+    val cols = (rx / step).toInt() + 1
+    val rows = (ry / step).toInt() + 1
     val originY = size.height
     for (row in 0..rows) {
       val y = originY - row * step
       val rowOffset = if (row % 2 == 1) step * 0.5f else 0f
+      val ny = (originY - y) / ry
+      val ny2 = ny * ny
+      if (ny2 >= 1f) continue
       for (col in 0..cols) {
         val x = col * step + rowOffset
-        val dx = x
-        val dy = originY - y
-        val dist = kotlin.math.sqrt(dx * dx + dy * dy)
-        if (dist < maxDist) {
-          val t = 1f - (dist / maxDist)
-          val radius = maxRadius * t * t
-          if (radius > 0.4f) {
+        val nx = x / rx
+        val distSq = nx * nx + ny2
+        if (distSq < 1f) {
+          val dist = kotlin.math.sqrt(distSq)
+          val t = 1f - dist
+          val radius = maxRadius * t
+          if (radius >= minRadius) {
             drawCircle(
               color = dotColor.copy(alpha = dotColor.alpha * (0.35f + 0.65f * t)),
               radius = radius,
