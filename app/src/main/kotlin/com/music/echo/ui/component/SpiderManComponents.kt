@@ -887,12 +887,14 @@ fun SpiderManPlayPauseButton(
 
 /**
  * Lightweight subtle spider-web accent anchored along the vertical middle of the left screen edge,
- * spanning roughly 20% of the screen width to balance the top-right corner web.
+ * spanning roughly [widthFraction] of the screen width and 2 * [heightFraction] of the screen
+ * height to balance the top-right corner web.
  */
 @Composable
 fun Modifier.spiderManWebLeftMiddle(
   alpha: Float = 0.08f,
   widthFraction: Float = 0.20f,
+  heightFraction: Float = 0.30f,
 ): Modifier {
   val tokens = MaterialTheme.spiderMan
   val lineColor = (if (tokens.isDark) tokens.accentCyan else tokens.inkBorder).copy(alpha = alpha)
@@ -900,29 +902,35 @@ fun Modifier.spiderManWebLeftMiddle(
     drawContent()
     if (size.width <= 0f || size.height <= 0f) return@drawWithContent
     val origin = Offset(0f, size.height * 0.5f)
-    val maxR = size.width * widthFraction
-    val rays = 7
+    val maxRx = size.width * widthFraction
+    val maxRy = size.height * heightFraction
+    val rays = 8
     val startAngle = -PI * 0.48
     val sweepAngle = PI * 0.96
     val angles = (0..rays).map { startAngle + sweepAngle * (it.toFloat() / rays) }
     val strokeW = 1.dp.toPx()
     angles.forEach { a ->
-      val end = Offset(origin.x + cos(a).toFloat() * maxR, origin.y + sin(a).toFloat() * maxR)
+      val end = Offset(origin.x + cos(a).toFloat() * maxRx, origin.y + sin(a).toFloat() * maxRy)
       drawLine(color = lineColor, start = origin, end = end, strokeWidth = strokeW)
     }
     val ringStroke = Stroke(width = 0.9.dp.toPx())
     val path = Path()
-    listOf(0.32f, 0.60f, 0.88f).forEach { ring ->
-      val r = maxR * ring
-      val dip = r * 0.84f
+    listOf(0.28f, 0.52f, 0.74f, 0.94f).forEach { ring ->
+      val rx = maxRx * ring
+      val ry = maxRy * ring
+      val dip = 0.84f
       path.reset()
       for (i in 0 until angles.lastIndex) {
         val a1 = angles[i]
         val a2 = angles[i + 1]
         val aMid = (a1 + a2) * 0.5
-        val p1 = Offset(origin.x + cos(a1).toFloat() * r, origin.y + sin(a1).toFloat() * r)
-        val p2 = Offset(origin.x + cos(a2).toFloat() * r, origin.y + sin(a2).toFloat() * r)
-        val ctrl = Offset(origin.x + cos(aMid).toFloat() * dip, origin.y + sin(aMid).toFloat() * dip)
+        val p1 = Offset(origin.x + cos(a1).toFloat() * rx, origin.y + sin(a1).toFloat() * ry)
+        val p2 = Offset(origin.x + cos(a2).toFloat() * rx, origin.y + sin(a2).toFloat() * ry)
+        val ctrl =
+          Offset(
+            origin.x + cos(aMid).toFloat() * rx * dip,
+            origin.y + sin(aMid).toFloat() * ry * dip,
+          )
         if (i == 0) path.moveTo(p1.x, p1.y)
         path.quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
       }

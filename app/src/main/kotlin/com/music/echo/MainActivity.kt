@@ -904,6 +904,7 @@ class MainActivity : ComponentActivity() {
               .spiderManWebLeftMiddle(
                 alpha = if (spiderTokens.isDark) 0.085f else 0.065f,
                 widthFraction = 0.20f,
+                heightFraction = 0.30f,
               )
           isCyberpunkTheme -> Modifier.cyberpunkScanlines()
           else -> Modifier
