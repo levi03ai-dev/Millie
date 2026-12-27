@@ -665,11 +665,11 @@ fun Modifier.spiderManComicBorder(
         else -> tokens.accentRed.copy(alpha = if (tokens.isDark) 0.52f else 0.55f)
       }
   val outlineColor =
-    when {
-      outlineColorOverride != null && outlineColorOverride != tokens.inkBorder ->
-        outlineColorOverride
-      else -> Color.Transparent
-    }
+    outlineColorOverride
+      ?: when {
+        highlighted && tokens.isDark -> tokens.accentRed
+        else -> tokens.inkBorder
+      }
   return this
     .drawBehind {
       val d = offsetDp.toPx()
@@ -682,14 +682,32 @@ fun Modifier.spiderManComicBorder(
     }
     .drawWithContent {
       drawContent()
-      val strokePx = strokeWidthDp.toPx()
-      if (strokePx > 0f && outlineColor.alpha > 0f) {
+      val fullStrokePx = strokeWidthDp.toPx()
+      if (fullStrokePx > 0f && outlineColor.alpha > 0f) {
         val outline = shape.createOutline(size, layoutDirection, this)
+        val thinStrokePx = (fullStrokePx * 0.40f).coerceAtLeast(0.65.dp.toPx())
+        // Thin sleek outline all around (visible on the lower-right side meeting the red shadow)
         drawOutline(
           outline = outline,
           color = outlineColor,
-          style = Stroke(width = strokePx),
+          style = Stroke(width = thinStrokePx),
         )
+        // Bold crisp ink outline on the upper-left diagonal half (top & left edges)
+        val pad = fullStrokePx * 2f
+        val upperLeftClip =
+          Path().apply {
+            moveTo(-pad, -pad)
+            lineTo(size.width + pad, -pad)
+            lineTo(-pad, size.height + pad)
+            close()
+          }
+        androidx.compose.ui.graphics.drawscope.clipPath(upperLeftClip) {
+          drawOutline(
+            outline = outline,
+            color = outlineColor,
+            style = Stroke(width = fullStrokePx),
+          )
+        }
       }
     }
 }
@@ -748,7 +766,7 @@ fun SpiderManPlayPauseButton(
   contentColor: Color = Color.White,
   webColor: Color = Color.White.copy(alpha = 0.34f),
   shadowColor: Color = MaterialTheme.spiderMan.accentRed.copy(alpha = 0.52f),
-  outlineColor: Color = Color.Transparent,
+  outlineColor: Color = MaterialTheme.spiderMan.inkBorder,
   offsetDp: Dp = 2.5.dp,
   iconResOverride: Int? = null,
   contentDescription: String? = null,

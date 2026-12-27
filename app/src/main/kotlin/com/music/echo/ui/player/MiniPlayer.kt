@@ -1605,7 +1605,7 @@ private fun MiniPlayerControls(
         contentColor = Color.White,
         webColor = Color.White.copy(alpha = 0.36f),
         shadowColor = spider.accentRed.copy(alpha = if (spider.isDark) 0.58f else 0.45f),
-        outlineColor = Color.Transparent,
+        outlineColor = spider.inkBorder,
         offsetDp = 1.8.dp,
         iconResOverride =
           when {

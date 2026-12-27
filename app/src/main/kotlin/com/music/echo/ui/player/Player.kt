@@ -238,6 +238,7 @@ import echo.music.iad1tya.ui.component.NothingDottedSeekbar
 import echo.music.iad1tya.ui.component.PlayerSliderTrack
 import echo.music.iad1tya.ui.component.ResizableIconButton
 import echo.music.iad1tya.ui.component.SpiderManSeekbar
+import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.component.SquigglySlider
 import echo.music.iad1tya.ui.component.WavySlider
 import echo.music.iad1tya.ui.component.rememberBottomSheetState
@@ -3341,7 +3342,13 @@ fun BottomSheetPlayer(
               if (isNothing || isSpiderMan) CircleShape else RoundedCornerShape(15.dp)
             val nothingSideBorder =
               when {
-                isSpiderMan -> Modifier
+                isSpiderMan ->
+                  Modifier.spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = false,
+                    offsetDp = 2.dp,
+                    strokeWidthDp = 1.6.dp,
+                  )
                 isNothing -> Modifier.border(1.dp, nothingTokens.border, CircleShape)
                 else -> Modifier
               }
@@ -3436,7 +3443,7 @@ fun BottomSheetPlayer(
                   contentColor = Color.White,
                   webColor = Color.White.copy(alpha = 0.36f),
                   shadowColor = spiderTokens.accentRed.copy(alpha = if (spiderTokens.isDark) 0.62f else 0.48f),
-                  outlineColor = Color.Transparent,
+                  outlineColor = spiderTokens.inkBorder,
                   offsetDp = 3.dp,
                   iconResOverride =
                     if (isListenTogetherGuest) {
