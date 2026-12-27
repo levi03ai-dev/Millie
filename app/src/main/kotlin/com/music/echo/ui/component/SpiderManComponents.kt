@@ -387,7 +387,7 @@ fun SpiderManSeekbar(
           Modifier.size(spiderSize).graphicsLayer {
             scaleX = breathScale
             scaleY = breathScale
-            rotationZ = swayDegrees
+            rotationZ = 90f + swayDegrees
           },
       )
     }
