@@ -111,6 +111,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -794,9 +795,10 @@ fun BottomSheetPlayer(
     listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant)
   val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
 
-  LaunchedEffect(mediaMetadata?.id, playerBackground) {
+  LaunchedEffect(mediaMetadata?.id, playerBackground, isSpiderMan) {
     if (
-      playerBackground == PlayerBackgroundStyle.GRADIENT ||
+      isSpiderMan ||
+        playerBackground == PlayerBackgroundStyle.GRADIENT ||
         playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED
     ) {
       val currentMetadata = mediaMetadata
@@ -1279,6 +1281,26 @@ fun BottomSheetPlayer(
   val backgroundAlphaProvider = remember(state) { { state.progress.coerceIn(0f, 1f) } }
   val showCanvas by remember(state) { derivedStateOf { backgroundAlphaProvider() > 0.01f } }
 
+  val spiderAmbientPrimary by
+    animateColorAsState(
+      targetValue =
+        if (isSpiderMan && gradientColors.isNotEmpty()) gradientColors.first()
+        else Color.Transparent,
+      animationSpec = tween(650),
+      label = "spiderAmbientPrimary",
+    )
+  val spiderAmbientSecondary by
+    animateColorAsState(
+      targetValue =
+        when {
+          !isSpiderMan || gradientColors.isEmpty() -> Color.Transparent
+          gradientColors.size > 1 -> gradientColors[1]
+          else -> gradientColors.first()
+        },
+      animationSpec = tween(650),
+      label = "spiderAmbientSecondary",
+    )
+
   BottomSheet(
     state = state,
     modifier = modifier,
@@ -1287,6 +1309,34 @@ fun BottomSheetPlayer(
         mediaMetadata?.thumbnailUrl
           ?: playerConnection.player.currentMediaItem?.mediaMetadata?.artworkUri?.toString()
       Box(modifier = Modifier.fillMaxSize().background(bottomSheetBackgroundColor)) {
+        if (isSpiderMan && spiderAmbientPrimary.alpha > 0.01f) {
+          val topGlowAlpha = if (spiderTokens.isDark) 0.26f else 0.34f
+          val midGlowAlpha = if (spiderTokens.isDark) 0.10f else 0.14f
+          Box(
+            modifier =
+              Modifier.fillMaxSize()
+                .graphicsLayer { alpha = backgroundAlphaProvider() }
+                .drawBehind {
+                  drawRect(
+                    brush =
+                      Brush.radialGradient(
+                        colorStops =
+                          arrayOf(
+                            0.0f to spiderAmbientPrimary.copy(alpha = topGlowAlpha),
+                            0.44f to spiderAmbientSecondary.copy(alpha = midGlowAlpha),
+                            0.78f to Color.Transparent,
+                          ),
+                        center =
+                          androidx.compose.ui.geometry.Offset(
+                            size.width * 0.5f,
+                            size.height * 0.30f,
+                          ),
+                        radius = size.maxDimension * 0.52f,
+                      ),
+                  )
+                },
+          )
+        }
         if (!isNothing) {
           when (playerBackground) {
             PlayerBackgroundStyle.BLUR -> {
@@ -4018,6 +4068,7 @@ fun BottomSheetPlayer(
                       .nestedScroll(state.preUpPostDownNestedScrollConnection),
                   isPlayerExpanded = isExpandedProvider,
                   isListenTogetherGuest = isListenTogetherGuest,
+                  ambientShadowColor = spiderAmbientPrimary,
                 )
               }
             }

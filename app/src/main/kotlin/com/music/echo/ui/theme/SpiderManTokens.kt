@@ -118,7 +118,7 @@ val SpiderManDarkTokens =
 val SpiderManLightTokens =
   SpiderManTokens(
     isDark = false,
-    canvas = Color(0xFFF7F5F2),
+    canvas = Color(0xFFEFEAE4),
     surface1 = Color(0xFFFFFFFF),
     surface2 = Color(0xFFECE8F0),
     border = Color(0xFFC9C1D6),

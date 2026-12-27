@@ -1147,27 +1147,69 @@ fun SpiderManPullToRefreshIndicator(
 fun SpiderManArtworkFrame(
   modifier: Modifier = Modifier,
   shape: Shape = RoundedCornerShape(22.dp),
+  ambientShadowColor: Color = Color.Unspecified,
+  isPlaying: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   val tokens = MaterialTheme.spiderMan
+  val breathScale: Float
+  if (isPlaying) {
+    val transition = rememberInfiniteTransition(label = "spiderArtworkBreath")
+    val s by
+      transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.028f,
+        animationSpec =
+          infiniteRepeatable(
+            animation =
+              tween(
+                durationMillis = 1700,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+              ),
+            repeatMode = RepeatMode.Reverse,
+          ),
+        label = "spiderArtworkBreathScale",
+      )
+    breathScale = s
+  } else {
+    breathScale = 1f
+  }
+  val shadowBase =
+    when {
+      ambientShadowColor != Color.Unspecified && ambientShadowColor != Color.Transparent ->
+        ambientShadowColor
+      else -> tokens.accentRed
+    }
+  val shadowTint = shadowBase.copy(alpha = if (tokens.isDark) 0.55f else 0.72f)
   Box(
     modifier =
       modifier
+        .graphicsLayer {
+          scaleX = breathScale
+          scaleY = breathScale
+        }
         .drawBehind {
           val d = 4.dp.toPx()
           val outline = shape.createOutline(size, layoutDirection, this)
           translate(left = -d, top = -d * 0.6f) {
             drawOutline(
               outline = outline,
-              color = tokens.accentCyan.copy(alpha = if (tokens.isDark) 0.55f else 0.72f),
+              color = tokens.accentCyan.copy(alpha = if (tokens.isDark) 0.55f else 0.74f),
             )
           }
           translate(left = d, top = d * 0.8f) {
             drawOutline(
               outline = outline,
-              color = tokens.accentRed.copy(alpha = if (tokens.isDark) 0.65f else 0.88f),
+              color = tokens.accentRed.copy(alpha = if (tokens.isDark) 0.65f else 0.86f),
             )
           }
+        }
+        .graphicsLayer {
+          shadowElevation = (if (tokens.isDark) 20.dp else 24.dp).toPx()
+          this.shape = shape
+          clip = false
+          this.ambientShadowColor = shadowTint
+          this.spotShadowColor = shadowTint
         }
         .clip(shape)
         .background(tokens.surface1),

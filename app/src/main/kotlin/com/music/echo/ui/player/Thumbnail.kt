@@ -268,6 +268,7 @@ fun Thumbnail(
   isPlayerExpanded: () -> Boolean = { true },
   isLandscape: Boolean = false,
   isListenTogetherGuest: Boolean = false,
+  ambientShadowColor: Color = Color.Unspecified,
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val context = LocalContext.current
@@ -443,11 +444,15 @@ fun Thumbnail(
               Modifier.fillMaxSize()
             },
         ) {
+          val isSpiderMan = MaterialTheme.isSpiderManTheme
+          val effectiveHorizontalPadding =
+            if (isSpiderMan && !isLandscape) 18.dp else PlayerHorizontalPadding
           val dimensions =
-            remember(maxWidth, maxHeight, isLandscape, thumbnailCornerRadius) {
+            remember(maxWidth, maxHeight, isLandscape, thumbnailCornerRadius, effectiveHorizontalPadding) {
               calculateThumbnailDimensions(
                 containerWidth = maxWidth,
                 containerHeight = maxHeight,
+                horizontalPadding = effectiveHorizontalPadding,
                 cornerRadius = thumbnailCornerRadius.dp,
                 isLandscape = isLandscape,
               )
@@ -495,6 +500,8 @@ fun Thumbnail(
                 currentMediaId = mediaMetadata?.id,
                 currentMediaThumbnail = mediaMetadata?.thumbnailUrl,
                 playerBackground = playerBackground,
+                ambientShadowColor = ambientShadowColor,
+                horizontalPadding = effectiveHorizontalPadding,
               )
             }
           }
@@ -574,6 +581,8 @@ private fun ThumbnailItem(
   currentMediaId: String? = null,
   currentMediaThumbnail: String? = null,
   playerBackground: PlayerBackgroundStyle = PlayerBackgroundStyle.DEFAULT,
+  ambientShadowColor: Color = Color.Unspecified,
+  horizontalPadding: Dp = PlayerHorizontalPadding,
   modifier: Modifier = Modifier,
 ) {
   val rotatingThumbnail by rememberPreference(RotatingThumbnailKey, defaultValue = false)
@@ -608,7 +617,7 @@ private fun ThumbnailItem(
             Modifier.width(dimensions.itemWidth).fillMaxSize()
           },
         )
-        .padding(horizontal = PlayerHorizontalPadding)
+        .padding(horizontal = horizontalPadding)
         .graphicsLayer {
           val layoutInfo = lazyGridState.layoutInfo
           val itemKey = item.mediaId.ifEmpty { "unknown_${item.hashCode()}" }
@@ -883,6 +892,8 @@ private fun ThumbnailItem(
 
     if (MaterialTheme.isSpiderManTheme) {
       SpiderManArtworkFrame(
+        ambientShadowColor = ambientShadowColor,
+        isPlaying = isPlaying && isCurrentItem,
         modifier = Modifier.size(dimensions.thumbnailSize),
       ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
