@@ -1159,8 +1159,8 @@ fun SpiderManPullToRefreshIndicator(
 }
 
 /**
- * Distinct Spider-Verse rounded artwork frame with iconic chromatic double-plate misregistration
- * (cyan shifted top-left, crimson shifted bottom-right — zero blur!).
+ * Distinct Spider-Verse rounded artwork frame with a softly blended cyan/crimson ambient glow
+ * and smooth dominant-color elevation shadow (no hard opaque sticker strips or breathing zoom).
  */
 @Composable
 fun SpiderManArtworkFrame(
@@ -1171,60 +1171,41 @@ fun SpiderManArtworkFrame(
   content: @Composable () -> Unit,
 ) {
   val tokens = MaterialTheme.spiderMan
-  val breathScale: Float
-  if (isPlaying) {
-    val transition = rememberInfiniteTransition(label = "spiderArtworkBreath")
-    val s by
-      transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.028f,
-        animationSpec =
-          infiniteRepeatable(
-            animation =
-              tween(
-                durationMillis = 1700,
-                easing = androidx.compose.animation.core.FastOutSlowInEasing,
-              ),
-            repeatMode = RepeatMode.Reverse,
-          ),
-        label = "spiderArtworkBreathScale",
-      )
-    breathScale = s
-  } else {
-    breathScale = 1f
-  }
   val shadowBase =
     when {
       ambientShadowColor != Color.Unspecified && ambientShadowColor != Color.Transparent ->
         ambientShadowColor
       else -> tokens.accentRed
     }
-  val shadowTint = shadowBase.copy(alpha = if (tokens.isDark) 0.55f else 0.72f)
+  val shadowTint = shadowBase.copy(alpha = if (tokens.isDark) 0.48f else 0.54f)
+  val cyanGlow = tokens.accentCyan
+  val redGlow = tokens.accentRed
   Box(
     modifier =
       modifier
-        .graphicsLayer {
-          scaleX = breathScale
-          scaleY = breathScale
-        }
         .drawBehind {
-          val d = 4.dp.toPx()
           val outline = shape.createOutline(size, layoutDirection, this)
-          translate(left = -d, top = -d * 0.6f) {
-            drawOutline(
-              outline = outline,
-              color = tokens.accentCyan.copy(alpha = if (tokens.isDark) 0.55f else 0.74f),
-            )
-          }
-          translate(left = d, top = d * 0.8f) {
-            drawOutline(
-              outline = outline,
-              color = tokens.accentRed.copy(alpha = if (tokens.isDark) 0.65f else 0.86f),
-            )
+          // Soft feathered dual-tone glow (cyan top-left, crimson bottom-right) blending smoothly
+          val steps = listOf(1.5f to 0.22f, 3.0f to 0.13f, 5.0f to 0.06f)
+          steps.forEach { (dpVal, baseAlpha) ->
+            val d = dpVal.dp.toPx()
+            val aScale = if (tokens.isDark) 0.85f else 1f
+            translate(left = -d, top = -d * 0.65f) {
+              drawOutline(
+                outline = outline,
+                color = cyanGlow.copy(alpha = baseAlpha * aScale),
+              )
+            }
+            translate(left = d, top = d * 0.75f) {
+              drawOutline(
+                outline = outline,
+                color = redGlow.copy(alpha = baseAlpha * 1.15f * aScale),
+              )
+            }
           }
         }
         .graphicsLayer {
-          shadowElevation = (if (tokens.isDark) 20.dp else 24.dp).toPx()
+          shadowElevation = (if (tokens.isDark) 24.dp else 28.dp).toPx()
           this.shape = shape
           clip = false
           this.ambientShadowColor = shadowTint

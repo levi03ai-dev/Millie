@@ -3347,7 +3347,8 @@ fun BottomSheetPlayer(
                     shape = CircleShape,
                     highlighted = false,
                     offsetDp = 2.dp,
-                    strokeWidthDp = 1.6.dp,
+                    strokeWidthDp = 0.dp,
+                    outlineColorOverride = Color.Transparent,
                   )
                 isNothing -> Modifier.border(1.dp, nothingTokens.border, CircleShape)
                 else -> Modifier
@@ -3443,7 +3444,7 @@ fun BottomSheetPlayer(
                   contentColor = Color.White,
                   webColor = Color.White.copy(alpha = 0.36f),
                   shadowColor = spiderTokens.accentRed.copy(alpha = if (spiderTokens.isDark) 0.62f else 0.48f),
-                  outlineColor = spiderTokens.inkBorder,
+                  outlineColor = Color.Transparent,
                   offsetDp = 3.dp,
                   iconResOverride =
                     if (isListenTogetherGuest) {

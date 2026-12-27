@@ -444,9 +444,7 @@ fun Thumbnail(
               Modifier.fillMaxSize()
             },
         ) {
-          val isSpiderMan = MaterialTheme.isSpiderManTheme
-          val effectiveHorizontalPadding =
-            if (isSpiderMan && !isLandscape) 18.dp else PlayerHorizontalPadding
+          val effectiveHorizontalPadding = PlayerHorizontalPadding
           val dimensions =
             remember(maxWidth, maxHeight, isLandscape, thumbnailCornerRadius, effectiveHorizontalPadding) {
               calculateThumbnailDimensions(
