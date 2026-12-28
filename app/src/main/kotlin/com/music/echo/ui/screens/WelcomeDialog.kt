@@ -130,9 +130,9 @@ private fun WelcomeAppCard() {
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-      val activeIconRes = echo.music.iad1tya.ui.component.rememberActiveAppIconRes()
-      AsyncImage(
-        model = activeIconRes,
+      val activeIconPainter = echo.music.iad1tya.ui.component.rememberActiveAppIconPainter(256)
+      androidx.compose.foundation.Image(
+        painter = activeIconPainter,
         contentDescription = null,
         modifier =
           Modifier.size(100.dp)

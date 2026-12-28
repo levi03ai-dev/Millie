@@ -279,10 +279,10 @@ private fun AboutAppCard() {
           ),
       contentAlignment = Alignment.Center,
     ) {
-      val activeIconRes = echo.music.iad1tya.ui.component.rememberActiveAppIconRes()
+      val activeIconPainter = echo.music.iad1tya.ui.component.rememberActiveAppIconPainter(256)
       if (rotation <= 90f) {
         Image(
-          painter = painterResource(activeIconRes),
+          painter = activeIconPainter,
           contentDescription = null,
           modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)),
         )

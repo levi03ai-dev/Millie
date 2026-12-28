@@ -1653,7 +1653,7 @@ fun PlaylistThumbnail(
         placeHolder()
       }
     1 -> {
-      val activeIconRes = rememberActiveAppIconRes()
+      val activeIconPainter = rememberActiveAppIconPainter()
       AsyncImage(
         model =
           ImageRequest.Builder(LocalContext.current)
@@ -1665,13 +1665,13 @@ fun PlaylistThumbnail(
             .build(),
         contentDescription = null,
         contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-        placeholder = painterResource(activeIconRes),
-        error = painterResource(activeIconRes),
+        placeholder = activeIconPainter,
+        error = activeIconPainter,
         modifier = Modifier.size(size).clip(shape).then(borderModifier),
       )
     }
     else -> {
-      val activeIconRes = rememberActiveAppIconRes()
+      val activeIconPainter = rememberActiveAppIconPainter()
       Box(modifier = Modifier.size(size).clip(shape).then(borderModifier)) {
         listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
           .fastForEachIndexed { index, alignment ->
@@ -1686,8 +1686,8 @@ fun PlaylistThumbnail(
                   .build(),
               contentDescription = null,
               contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-              placeholder = painterResource(activeIconRes),
-              error = painterResource(activeIconRes),
+              placeholder = activeIconPainter,
+              error = activeIconPainter,
               modifier = Modifier.align(alignment).size(size / 2),
             )
           }

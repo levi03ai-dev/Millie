@@ -971,7 +971,7 @@ private fun ThumbnailImage(
         .background(if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.surfaceVariant),
   ) {
     var currentUrl by remember(artworkUri) { mutableStateOf(artworkUri) }
-    val activeIconRes = echo.music.iad1tya.ui.component.rememberActiveAppIconRes()
+    val activeIconPainter = echo.music.iad1tya.ui.component.rememberActiveAppIconPainter(512)
     AsyncImage(
       model =
         ImageRequest.Builder(LocalContext.current)
@@ -982,8 +982,8 @@ private fun ThumbnailImage(
           .build(),
       contentDescription = null,
       contentScale = if (cropArtwork) ContentScale.Crop else ContentScale.Fit,
-      error = painterResource(activeIconRes),
-      fallback = painterResource(activeIconRes),
+      error = activeIconPainter,
+      fallback = activeIconPainter,
       onError = {
         // Walk the same ladder the loader uses: maxresdefault -> hq720 -> hqdefault, instead of
         // dropping straight to the 480x360 variant that looks soft and squashed on a phone.
