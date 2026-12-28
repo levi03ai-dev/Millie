@@ -3447,9 +3447,9 @@ fun BottomSheetPlayer(
                   containerColor = spiderTokens.accentRed,
                   contentColor = Color.White,
                   webColor = Color.White.copy(alpha = 0.36f),
-                  shadowColor = spiderTokens.accentRed.copy(alpha = if (spiderTokens.isDark) 0.62f else 0.48f),
+                  shadowColor = Color.Transparent,
                   outlineColor = Color.Transparent,
-                  offsetDp = 3.dp,
+                  offsetDp = 0.dp,
                   iconResOverride =
                     if (isListenTogetherGuest) {
                       if (isMuted) R.drawable.volume_off else R.drawable.volume_up
