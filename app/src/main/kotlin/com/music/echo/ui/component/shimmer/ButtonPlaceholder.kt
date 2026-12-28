@@ -9,13 +9,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 
 @Composable
 fun ButtonPlaceholder(modifier: Modifier = Modifier) {
+  val baseColor =
+    if (MaterialTheme.isSpiderManTheme) MaterialTheme.spiderMan.surface2
+    else MaterialTheme.colorScheme.surfaceVariant
   Spacer(
     modifier
       .height(ButtonDefaults.MinHeight)
       .clip(RoundedCornerShape(50))
-      .background(MaterialTheme.colorScheme.surfaceVariant),
+      .background(baseColor),
   )
 }

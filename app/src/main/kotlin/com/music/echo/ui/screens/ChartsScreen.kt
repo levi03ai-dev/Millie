@@ -79,6 +79,7 @@ import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.YouTubeGridItem
 import echo.music.iad1tya.ui.component.shimmer.GridItemPlaceHolder
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
+import echo.music.iad1tya.ui.component.shimmer.SpiderManLoadingIndicator
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
 import echo.music.iad1tya.ui.menu.YouTubeAlbumMenu
 import echo.music.iad1tya.ui.menu.YouTubeArtistMenu
@@ -349,7 +350,10 @@ fun ChartsScreen(
       }
 
       if (isLoading && chartsPage != null) {
-        CircularProgressIndicator(modifier = Modifier.align(Alignment.TopCenter).padding(8.dp))
+        SpiderManLoadingIndicator(
+          size = 32.dp,
+          modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
+        )
       }
     }
   }

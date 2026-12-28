@@ -129,6 +129,7 @@ import echo.music.iad1tya.ui.component.SongListItem
 import echo.music.iad1tya.ui.component.YouTubeGridItem
 import echo.music.iad1tya.ui.component.YouTubeListItem
 import echo.music.iad1tya.ui.component.shimmer.ButtonPlaceholder
+import echo.music.iad1tya.ui.component.shimmer.DetailLoadingSkeleton
 import echo.music.iad1tya.ui.component.shimmer.ListItemPlaceHolder
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
@@ -221,7 +222,12 @@ fun ArtistScreen(
     ) {
       if (artistPage == null && !showLocal) {
         item(key = "shimmer") {
-          ShimmerHost(modifier = Modifier.offset { IntOffset(x = 0, y = headerOffset) }) {
+          if (MaterialTheme.isSpiderManTheme) {
+            DetailLoadingSkeleton(
+              modifier = Modifier.padding(top = systemBarsTopPadding + AppBarHeight),
+            )
+          } else {
+            ShimmerHost(modifier = Modifier.offset { IntOffset(x = 0, y = headerOffset) }) {
             Box(
               modifier = Modifier.fillMaxWidth().aspectRatio(1.1f),
             ) {
@@ -268,6 +274,7 @@ fun ArtistScreen(
             }
 
             repeat(6) { ListItemPlaceHolder() }
+            }
           }
         }
       } else {

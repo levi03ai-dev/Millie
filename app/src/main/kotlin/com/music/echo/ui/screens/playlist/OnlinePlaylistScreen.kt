@@ -108,6 +108,8 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import echo.music.iad1tya.ui.component.shimmer.DetailLoadingSkeleton
+import echo.music.iad1tya.ui.component.shimmer.SpiderManLoadingIndicator
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.PlaylistItem
@@ -306,12 +308,7 @@ fun OnlinePlaylistScreen(
       if (playlist == null || songs.isEmpty()) {
         if (isLoading) {
           item(key = "loading_placeholder") {
-            Box(
-              modifier = Modifier.fillMaxWidth().padding(32.dp),
-              contentAlignment = Alignment.Center,
-            ) {
-              ContainedLoadingIndicator()
-            }
+            DetailLoadingSkeleton(modifier = Modifier.padding(top = 16.dp))
           }
         }
       } else {
@@ -441,7 +438,7 @@ fun OnlinePlaylistScreen(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 contentAlignment = Alignment.Center,
               ) {
-                ContainedLoadingIndicator()
+                SpiderManLoadingIndicator(size = 36.dp)
               }
             }
           }

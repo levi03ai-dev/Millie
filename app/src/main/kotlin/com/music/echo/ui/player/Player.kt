@@ -252,6 +252,7 @@ import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.PlayerSliderColors
 import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.component.shimmer.SpiderManLoadingIndicator
 import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.theme.isNothingTheme
@@ -4181,7 +4182,11 @@ fun InlineLyricsView(
   ) {
     when {
       lyrics == null -> {
-        ContainedLoadingIndicator()
+        if (MaterialTheme.isSpiderManTheme) {
+          SpiderManLoadingIndicator(size = 48.dp)
+        } else {
+          ContainedLoadingIndicator()
+        }
       }
       lyrics == LyricsEntity.LYRICS_NOT_FOUND -> {
         Text(

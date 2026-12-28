@@ -65,6 +65,7 @@ import echo.music.iad1tya.ui.component.rememberEpisodesInProgress
 import echo.music.iad1tya.ui.component.shimmer.GridItemPlaceHolder
 import echo.music.iad1tya.ui.component.shimmer.ListItemPlaceHolder
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
+import echo.music.iad1tya.ui.component.shimmer.SpiderManLoadingIndicator
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
 import echo.music.iad1tya.viewmodels.PodcastsViewModel
 
@@ -262,7 +263,7 @@ fun PodcastsScreen(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             contentAlignment = Alignment.Center,
           ) {
-            LoadingIndicator(modifier = Modifier.size(36.dp))
+            SpiderManLoadingIndicator(size = 36.dp)
           }
         }
       }
@@ -277,7 +278,7 @@ fun PodcastsScreen(
               modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
               contentAlignment = Alignment.Center,
             ) {
-              ContainedLoadingIndicator()
+              SpiderManLoadingIndicator(size = 44.dp)
             }
             ShimmerHost(modifier = Modifier.fillMaxWidth()) {
               Column(

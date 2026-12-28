@@ -4485,9 +4485,18 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
    * file cache. Filling it ahead of the transition keeps those loads instant: when tracks are
    * skipped quickly, slow loads finishing out of order made the car show a previous track's cover.
    */
+  private fun isVivoIslandActive(): Boolean =
+    packageName == "com.spotify.music" ||
+      Build.MANUFACTURER.equals("vivo", ignoreCase = true) ||
+      Build.BRAND.equals("vivo", ignoreCase = true) ||
+      Build.BRAND.equals("iqoo", ignoreCase = true) ||
+      (::mediaSession.isInitialized &&
+        mediaSession.connectedControllers.any { it.packageName == VIVO_MUSIC_WIDGET_PACKAGE })
+
+  private fun shouldWarmSessionArtwork(): Boolean = isCarConnected() || isVivoIslandActive()
+
   private fun warmProviderArtwork(artworkUri: android.net.Uri?) {
-    // Only Android Auto reads that cache: no network or disk work without a car.
-    if (!isCarConnected()) return
+    if (!shouldWarmSessionArtwork()) return
     val url = artworkUri?.toString()?.takeIf { it.startsWith("http") } ?: return
     scope.launch(Dispatchers.IO) {
       echo.music.iad1tya.utils.AutomotiveArtwork.artworkFile(this@MusicService, url)
@@ -4495,19 +4504,33 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   }
 
   /**
-   * With a car connected, the new song's cover fetched into the car's cache, then offered to it again
-   * (see [SessionArtworkPlayer.retryArtwork]): the cockpit's request may have come before it was there.
+   * With a car or vivo OriginOS Atomic Island active, fetch the new song's cover into both the
+   * provider file cache and session bitmap cache, then offer it again (see
+   * [SessionArtworkPlayer.retryArtwork]): the external surface may have asked before it was ready.
    */
   private fun retryCarArtwork(mediaItem: MediaItem?) {
-    if (!isCarConnected()) return
+    if (!shouldWarmSessionArtwork()) return
     val id = mediaItem?.mediaId ?: return
-    val url = mediaItem.mediaMetadata.artworkUri?.toString()?.takeIf { it.startsWith("http") } ?: return
+    val artworkUri = mediaItem.mediaMetadata.artworkUri
+    val url = artworkUri?.toString()?.takeIf { it.startsWith("http") } ?: return
+    val carConnected = isCarConnected()
     scope.launch {
-      val cached = withContext(Dispatchers.IO) { echo.music.iad1tya.utils.AutomotiveArtwork.artworkFile(this@MusicService, url) } != null
-      // Still the song playing, with its cover in the cache: once more, a moment after the car's first try.
-      if (!cached || player.currentMediaItem?.mediaId != id) return@launch
-      delay(1_500)
-      if (player.currentMediaItem?.mediaId == id) (mediaSession.player as? SessionArtworkPlayer)?.retryArtwork()
+      val cached =
+        withContext(Dispatchers.IO) {
+          echo.music.iad1tya.utils.AutomotiveArtwork.artworkFile(this@MusicService, url) != null
+        }
+      val bitmapReady =
+        runCatching {
+          withTimeoutOrNull(ARTWORK_WARM_TIMEOUT_MS) {
+            sessionBitmapLoader.loadBitmap(artworkUri).await()
+          } != null
+        }.getOrDefault(false)
+      // Still the song playing, with its cover in the cache: republish so the island/cockpit picks it up.
+      if ((!cached && !bitmapReady) || player.currentMediaItem?.mediaId != id) return@launch
+      delay(if (carConnected) 1_500L else 400L)
+      if (player.currentMediaItem?.mediaId == id) {
+        (mediaSession.player as? SessionArtworkPlayer)?.retryArtwork()
+      }
     }
   }
 
@@ -9094,6 +9117,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     /** Android Auto controllers (systemui is left out: on phones it is always connected). */
     private val AUTOMOTIVE_PACKAGES =
       setOf("com.google.android.projection.gearhead", "com.google.android.gms.car")
+    private const val VIVO_MUSIC_WIDGET_PACKAGE = "com.vivo.musicwidgetmix"
 
     /** Songs left in a page-less queue at which related songs are appended. */
     private const val QUEUE_EXTEND_THRESHOLD = 3

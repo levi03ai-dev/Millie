@@ -104,6 +104,7 @@ import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.NothingArtworkFrame
 import echo.music.iad1tya.ui.component.SongListItem
 import echo.music.iad1tya.ui.component.YouTubeGridItem
+import echo.music.iad1tya.ui.component.shimmer.DetailLoadingSkeleton
 import echo.music.iad1tya.ui.menu.AlbumMenu
 import echo.music.iad1tya.ui.menu.SelectionSongMenu
 import echo.music.iad1tya.ui.menu.SongMenu
@@ -855,12 +856,7 @@ fun AlbumScreen(
       item(key = "bottom_spacer") { Spacer(Modifier.height(50.dp)) }
     } else {
       item(key = "loading") {
-        Box(
-          modifier = Modifier.fillMaxWidth().padding(32.dp),
-          contentAlignment = Alignment.Center,
-        ) {
-          ContainedLoadingIndicator()
-        }
+        DetailLoadingSkeleton(modifier = Modifier.padding(top = 16.dp))
       }
     }
   }

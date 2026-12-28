@@ -103,10 +103,17 @@ class SessionArtworkPlayer(
    * platform session metadata; other systems ignore the unknown key.
    */
   private fun withHttpsArtworkExtra(original: MediaMetadata, mapped: MediaMetadata): MediaMetadata {
-    val url = original.artworkUri?.toString() ?: return mapped
-    if (!url.startsWith("https://")) return mapped
+    val url =
+      original.artworkUri?.toString()?.takeIf { it.startsWith("https://") }
+        ?: original.extras?.getString("artwork_uri")?.takeIf { it.startsWith("https://") }
+        ?: return mapped
     val extras = Bundle(mapped.extras ?: Bundle()).apply { putString(SPOTIFY_ART_HTTPS_URI, url) }
     return mapped.buildUpon().setExtras(extras).build()
+  }
+
+  private fun MediaItem.withSessionArtwork(): MediaItem {
+    val mapped = withHttpsArtworkExtra(mediaMetadata, mediaMetadata.withAutomotiveArtworkUri(context))
+    return if (mapped === mediaMetadata) this else buildUpon().setMediaMetadata(mapped).build()
   }
 
   /**
@@ -183,10 +190,10 @@ class SessionArtworkPlayer(
   }
 
   override fun getCurrentMediaItem(): MediaItem? =
-    super.getCurrentMediaItem()?.withAutomotiveArtworkUri(context)
+    super.getCurrentMediaItem()?.withSessionArtwork()
 
   override fun getMediaItemAt(index: Int): MediaItem =
-    super.getMediaItemAt(index).withAutomotiveArtworkUri(context)
+    super.getMediaItemAt(index).withSessionArtwork()
 
   override fun getCurrentTimeline(): Timeline = mapTimeline(super.getCurrentTimeline())
 
@@ -320,7 +327,7 @@ class SessionArtworkPlayer(
         if (cached != null && cached.mediaId == source.mediaId) {
           cached
         } else {
-          source.withAutomotiveArtworkUri(context).also { mappedItems[windowIndex] = it }
+          source.withSessionArtwork().also { mappedItems[windowIndex] = it }
         }
       return window
     }
@@ -348,7 +355,7 @@ class SessionArtworkPlayer(
       delegate.onPlaylistMetadataChanged(playlistMetadata)
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) =
-      delegate.onMediaItemTransition(mediaItem?.withAutomotiveArtworkUri(context), reason)
+      delegate.onMediaItemTransition(mediaItem?.withSessionArtwork(), reason)
 
     override fun onEvents(player: Player, events: Player.Events) = delegate.onEvents(player, events)
 
@@ -400,7 +407,7 @@ class SessionArtworkPlayer(
       Player.PositionInfo(
         windowUid,
         mediaItemIndex,
-        mediaItem?.withAutomotiveArtworkUri(context),
+        mediaItem?.withSessionArtwork(),
         periodUid,
         periodIndex,
         positionMs,

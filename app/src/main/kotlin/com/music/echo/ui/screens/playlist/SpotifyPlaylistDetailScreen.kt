@@ -102,6 +102,7 @@ import echo.music.iad1tya.ui.component.EmptyPlaceholder
 import echo.music.iad1tya.ui.component.ListItem
 import echo.music.iad1tya.ui.component.OnlineBlur
 import echo.music.iad1tya.ui.component.PlayingIndicator
+import echo.music.iad1tya.ui.component.shimmer.DetailLoadingSkeleton
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
@@ -198,13 +199,10 @@ fun SpotifyPlaylistDetailScreen(
   Box(modifier = Modifier.fillMaxSize()) {
     if (uiState.isLoading && uiState.tracks.isEmpty()) {
       Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+        modifier = Modifier.fillMaxSize().padding(top = 96.dp),
+        contentAlignment = Alignment.TopCenter,
       ) {
-        CircularProgressIndicator(
-          modifier = Modifier.size(36.dp),
-          color = MaterialTheme.colorScheme.onSurface,
-        )
+        DetailLoadingSkeleton()
       }
     } else {
       LazyColumn(

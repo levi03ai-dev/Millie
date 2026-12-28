@@ -19,6 +19,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.constants.GridThumbnailHeight
 import echo.music.iad1tya.constants.ThumbnailCornerRadius
+import echo.music.iad1tya.ui.component.spiderManComicBorder
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 
 @Composable
 fun GridItemPlaceHolder(
@@ -27,6 +30,10 @@ fun GridItemPlaceHolder(
   fillMaxWidth: Boolean = false,
   gridHeight: Dp = GridThumbnailHeight,
 ) {
+  val isSpiderMan = MaterialTheme.isSpiderManTheme
+  val spider = MaterialTheme.spiderMan
+  val effectiveShape = if (isSpiderMan) spider.cardShape else thumbnailShape
+  val baseColor = if (isSpiderMan) spider.surface2 else MaterialTheme.colorScheme.surfaceVariant
   Column(
     modifier =
       if (fillMaxWidth) {
@@ -37,14 +44,26 @@ fun GridItemPlaceHolder(
   ) {
     Spacer(
       modifier =
-        if (fillMaxWidth) {
+        (if (fillMaxWidth) {
             Modifier.fillMaxWidth()
           } else {
             Modifier.height(gridHeight)
-          }
+          })
           .aspectRatio(1f)
-          .clip(thumbnailShape)
-          .background(MaterialTheme.colorScheme.surfaceVariant),
+          .then(
+            if (isSpiderMan) {
+              Modifier.spiderManComicBorder(
+                shape = effectiveShape,
+                highlighted = false,
+                offsetDp = 2.dp,
+                strokeWidthDp = 1.4.dp,
+                shadowColorOverride =
+                  spider.accentRed.copy(alpha = if (spider.isDark) 0.42f else 0.34f),
+              )
+            } else Modifier,
+          )
+          .clip(effectiveShape)
+          .background(baseColor),
     )
 
     Spacer(modifier = Modifier.height(6.dp))

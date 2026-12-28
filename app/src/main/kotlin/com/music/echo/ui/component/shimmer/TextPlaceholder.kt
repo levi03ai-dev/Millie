@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 import kotlin.random.Random
 
 @Composable
@@ -22,6 +24,9 @@ fun TextPlaceholder(
   height: Dp = 16.dp,
   shape: CornerBasedShape = RoundedCornerShape(6.dp),
 ) {
+  val baseColor =
+    if (MaterialTheme.isSpiderManTheme) MaterialTheme.spiderMan.surface2
+    else MaterialTheme.colorScheme.surfaceVariant
   Box(
     modifier =
       modifier
@@ -29,6 +34,6 @@ fun TextPlaceholder(
         .height(height)
         .fillMaxWidth(remember { 0.25f + Random.nextFloat() * 0.5f })
         .clip(shape)
-        .background(MaterialTheme.colorScheme.surfaceVariant),
+        .background(baseColor),
   )
 }

@@ -67,8 +67,10 @@ import echo.music.iad1tya.ui.component.NavigationTitle
 import echo.music.iad1tya.ui.component.YouTubeGridItem
 import echo.music.iad1tya.ui.component.YouTubeListItem
 import echo.music.iad1tya.ui.component.shimmer.GridItemPlaceHolder
+import echo.music.iad1tya.ui.component.shimmer.HomeLoadingSkeleton
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
 import echo.music.iad1tya.ui.menu.YouTubeAlbumMenu
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
 import echo.music.iad1tya.ui.utils.SnapLayoutInfoProvider
@@ -126,7 +128,10 @@ fun ExploreScreen(
       )
 
       if (isChartsLoading || chartsPage == null || explorePage == null) {
-        ShimmerHost {
+        if (MaterialTheme.isSpiderManTheme) {
+          HomeLoadingSkeleton()
+        } else {
+          ShimmerHost {
           TextPlaceholder(
             height = 36.dp,
             modifier = Modifier.padding(12.dp).fillMaxWidth(0.5f),
@@ -201,6 +206,7 @@ fun ExploreScreen(
                 )
               }
             }
+          }
           }
         }
       } else {

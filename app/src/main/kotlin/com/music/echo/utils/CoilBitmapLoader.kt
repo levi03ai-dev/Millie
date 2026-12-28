@@ -44,13 +44,12 @@ class CoilBitmapLoader(
   override fun supportsMimeType(mimeType: String): Boolean = mimeType.startsWith("image/")
 
   /**
-   * Preferred decode size for artwork handed to clients.
-   *
-   * Automotive renders the same item at several sizes (full-screen card, reduced player, dashboard
-   * thumbnail) and asks for the biggest one, so keeping this above the largest common request
-   * avoids a re-fetch for smaller surfaces.
+   * Preferred decode size for artwork bitmaps pushed through the platform [MediaSession].
+   * 512px stays sharp for Dynamic Island, lock screen, and notification surfaces while cutting
+   * decode time and memory by 4x and avoiding OEM IPC bitmap size limits. Android Auto still reads
+   * full 1024px JPEGs from [AutomotiveArtworkProvider].
    */
-  private val targetSize = 1024
+  private val targetSize = 512
 
   /**
    * A stuck request would leave Android Auto and the cluster on the app icon, so fail after a
