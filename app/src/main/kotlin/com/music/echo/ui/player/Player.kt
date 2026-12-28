@@ -4182,11 +4182,7 @@ fun InlineLyricsView(
   ) {
     when {
       lyrics == null -> {
-        if (MaterialTheme.isSpiderManTheme) {
-          SpiderManLoadingIndicator(size = 48.dp)
-        } else {
-          ContainedLoadingIndicator()
-        }
+        SpiderManLoadingIndicator(size = 48.dp)
       }
       lyrics == LyricsEntity.LYRICS_NOT_FOUND -> {
         Text(

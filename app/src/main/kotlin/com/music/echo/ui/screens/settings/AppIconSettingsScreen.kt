@@ -219,7 +219,7 @@ fun AppIconSettingsScreen(
           AppIconOption(
             AppIconType.DEFAULT,
             "Millie Default",
-            "The standard vibrant icon",
+            "The default Millie icon",
             R.mipmap.ic_launcher,
           ),
           AppIconOption(

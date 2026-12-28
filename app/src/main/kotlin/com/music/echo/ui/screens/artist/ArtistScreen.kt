@@ -222,60 +222,9 @@ fun ArtistScreen(
     ) {
       if (artistPage == null && !showLocal) {
         item(key = "shimmer") {
-          if (MaterialTheme.isSpiderManTheme) {
-            DetailLoadingSkeleton(
-              modifier = Modifier.padding(top = systemBarsTopPadding + AppBarHeight),
-            )
-          } else {
-            ShimmerHost(modifier = Modifier.offset { IntOffset(x = 0, y = headerOffset) }) {
-            Box(
-              modifier = Modifier.fillMaxWidth().aspectRatio(1.1f),
-            ) {
-              Spacer(
-                modifier =
-                  Modifier.fillMaxSize()
-                    .shimmer()
-                    .background(MaterialTheme.colorScheme.onSurface)
-                    .fadingEdge(
-                      top = systemBarsTopPadding + AppBarHeight,
-                      bottom = 200.dp,
-                    ),
-              )
-            }
-
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-              TextPlaceholder(
-                height = 36.dp,
-                modifier = Modifier.fillMaxWidth(0.7f).padding(bottom = 16.dp),
-              )
-
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                ButtonPlaceholder(modifier = Modifier.width(120.dp).height(52.dp))
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(16.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  ButtonPlaceholder(modifier = Modifier.width(100.dp).height(52.dp))
-
-                  Box(
-                    modifier =
-                      Modifier.size(52.dp)
-                        .shimmer()
-                        .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(26.dp)),
-                  )
-                }
-              }
-            }
-
-            repeat(6) { ListItemPlaceHolder() }
-            }
-          }
+          DetailLoadingSkeleton(
+            modifier = Modifier.padding(top = systemBarsTopPadding + AppBarHeight),
+          )
         }
       } else {
         item(key = "header") {

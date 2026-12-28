@@ -1,6 +1,6 @@
 package echo.music.iad1tya.ui.component.shimmer
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,22 +22,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.valentinilk.shimmer.defaultShimmerTheme
@@ -50,6 +49,17 @@ import echo.music.iad1tya.ui.theme.spiderMan
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+/** Smooth sinusoidal easing so breathing/shimmer loops turn gently with zero snap. */
+private val SmoothBreathEasing = CubicBezierEasing(0.37f, 0f, 0.63f, 1f)
+
+/** Precomputed 8-spoke unit vectors (shared across skeletons & indicators, zero per-frame trig). */
+private val WebSpokeCos8 = FloatArray(8) { i -> cos(i * (PI / 4.0)).toFloat() }
+private val WebSpokeSin8 = FloatArray(8) { i -> sin(i * (PI / 4.0)).toFloat() }
+
+private val DefaultSpiderRed = Color(0xFFE62429)
+private val DefaultSpiderCyan = Color(0xFF00B8E6)
+private val DefaultSpiderInk = Color(0xFF12131A)
 
 @Composable
 fun ShimmerHost(
@@ -70,57 +80,133 @@ fun ShimmerHost(
 fun getShimmerTheme(): com.valentinilk.shimmer.ShimmerTheme {
   val isSpiderMan = MaterialTheme.isSpiderManTheme
   val spider = MaterialTheme.spiderMan
+  val surfaceColor = MaterialTheme.colorScheme.surface
   val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
-  return defaultShimmerTheme.copy(
-    animationSpec =
-      infiniteRepeatable(
-        animation =
-          tween(
-            durationMillis = if (isSpiderMan) 950 else 1200,
-            easing = FastOutSlowInEasing,
-            delayMillis = if (isSpiderMan) 80 else 120,
-          ),
-        repeatMode = RepeatMode.Restart,
-      ),
-    shaderColors =
-      if (isSpiderMan) {
-        listOf(
-          spider.surface2.copy(alpha = 0.35f),
-          spider.accentRed.copy(alpha = if (spider.isDark) 0.28f else 0.22f),
-          spider.surface2.copy(alpha = 0.35f),
-        )
-      } else {
-        listOf(
-          surfaceVariant.copy(alpha = 0.22f),
-          surfaceVariant.copy(alpha = 0.45f),
-          surfaceVariant.copy(alpha = 0.22f),
-        )
-      },
+  val isDark = if (isSpiderMan) spider.isDark else surfaceColor.luminance() < 0.5f
+  val accentRed = if (isSpiderMan) spider.accentRed else DefaultSpiderRed
+  val base = if (isSpiderMan) spider.surface2 else surfaceVariant
+  return remember(isDark, base, accentRed) {
+    val edge = base.copy(alpha = 0.28f)
+    val mid = accentRed.copy(alpha = if (isDark) 0.16f else 0.11f)
+    val peak = accentRed.copy(alpha = if (isDark) 0.30f else 0.21f)
+    defaultShimmerTheme.copy(
+      animationSpec =
+        infiniteRepeatable(
+          animation =
+            tween(
+              durationMillis = 1150,
+              easing = SmoothBreathEasing,
+              delayMillis = 0,
+            ),
+          repeatMode = RepeatMode.Restart,
+        ),
+      shaderColors = listOf(edge, mid, peak, mid, edge),
+      shaderColorStops = listOf(0.0f, 0.28f, 0.50f, 0.72f, 1.0f),
+    )
+  }
+}
+
+/**
+ * Shared cached radial web + halftone hero panel artwork.
+ * Built once per size change via [drawWithCache]; animated purely via GPU [graphicsLayer] alpha.
+ */
+@Composable
+private fun SpiderHeroWebBackdrop(
+  webColor: Color,
+  dotColor: Color,
+  pulseState: State<Float>,
+  modifier: Modifier = Modifier,
+) {
+  Box(
+    modifier =
+      modifier
+        .fillMaxSize()
+        .graphicsLayer { alpha = 0.30f + 0.54f * pulseState.value }
+        .drawWithCache {
+          val cx = size.width * 0.5f
+          val cy = size.height * 0.5f
+          val maxR = minOf(size.width, size.height) * 0.46f
+          val lineStroke = 1.dp.toPx()
+          val ringStroke = Stroke(width = lineStroke)
+          val spokeEnds =
+            Array(8) { i ->
+              Offset(cx + WebSpokeCos8[i] * maxR, cy + WebSpokeSin8[i] * maxR)
+            }
+          val ringRadii = floatArrayOf(maxR * 0.36f, maxR * 0.65f, maxR * 0.94f)
+          val step = 12.dp.toPx()
+          val baseX = 10.dp.toPx()
+          val baseY = size.height - 10.dp.toPx()
+          val baseDotR = 2.4.dp.toPx()
+          val dots =
+            buildList(30) {
+              for (r in 0..4) {
+                for (c in 0..5) {
+                  val t = 1f - ((r + c) / 10f).coerceIn(0f, 1f)
+                  if (t > 0.04f) {
+                    add(
+                      Triple(
+                        Offset(baseX + c * step, baseY - r * step),
+                        baseDotR * t,
+                        dotColor.copy(alpha = dotColor.alpha * t),
+                      ),
+                    )
+                  }
+                }
+              }
+            }
+          val center = Offset(cx, cy)
+          onDrawBehind {
+            for (end in spokeEnds) {
+              drawLine(color = webColor, start = center, end = end, strokeWidth = lineStroke)
+            }
+            for (radius in ringRadii) {
+              drawCircle(color = webColor, radius = radius, center = center, style = ringStroke)
+            }
+            for ((pos, radius, color) in dots) {
+              drawCircle(color = color, radius = radius, center = pos)
+            }
+          }
+        },
   )
 }
 
 /**
- * Lightweight, zero-saveLayer pulsing skeleton for initial Home load.
- * Uses a single shared InfiniteTransition driving GPU-composited alpha so it stays silky at 120fps.
- * Renders a custom comic-panel Spider-Verse web/emblem skeleton when Spider-Verse theme is active.
+ * Default app loading skeleton featuring the smooth, zero-recomposition Spider-Man web & pulsing
+ * crimson spider crest animation across all themes. Reads animation state strictly in
+ * [graphicsLayer] so the skeleton tree composes once and animates smoothly at 120fps on the GPU.
  */
 @Composable
 fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
   val isSpiderMan = MaterialTheme.isSpiderManTheme
   val spider = MaterialTheme.spiderMan
+  val isDark = if (isSpiderMan) spider.isDark else MaterialTheme.colorScheme.surface.luminance() < 0.5f
+  val accentRed = if (isSpiderMan) spider.accentRed else DefaultSpiderRed
+  val webBase =
+    if (isSpiderMan) (if (spider.isDark) spider.accentCyan else spider.inkBorder)
+    else (if (isDark) DefaultSpiderCyan else DefaultSpiderInk)
+  val cardSurface = if (isSpiderMan) spider.surface1 else MaterialTheme.colorScheme.surfaceContainerLow
+  val baseColor = if (isSpiderMan) spider.surface2 else MaterialTheme.colorScheme.surfaceVariant
+  val barColor = if (isSpiderMan) spider.border else MaterialTheme.colorScheme.outlineVariant
+  val heroShape = if (isSpiderMan) spider.cardShape else RoundedCornerShape(20.dp)
+  val tileShape = if (isSpiderMan) spider.cardShape else RoundedCornerShape(14.dp)
+  val cardShape = if (isSpiderMan) spider.cardShape else RoundedCornerShape(12.dp)
+  val chipShadowColor =
+    if (isSpiderMan) accentRed.copy(alpha = if (isDark) 0.35f else 0.28f) else Color.Transparent
+  val heroShadowColor =
+    if (isSpiderMan) accentRed.copy(alpha = if (isDark) 0.48f else 0.40f) else Color.Transparent
+
   val transition = rememberInfiniteTransition(label = "home_skeleton_pulse")
-  val pulseAlpha by
+  val pulseAlphaState =
     transition.animateFloat(
-      initialValue = 0.36f,
-      targetValue = 0.80f,
+      initialValue = 0.42f,
+      targetValue = 0.86f,
       animationSpec =
         infiniteRepeatable(
-          animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+          animation = tween(durationMillis = 1050, easing = SmoothBreathEasing),
           repeatMode = RepeatMode.Reverse,
         ),
       label = "pulse_alpha",
     )
-  val baseColor = if (isSpiderMan) spider.surface2 else MaterialTheme.colorScheme.surfaceVariant
 
   @Composable
   fun PulseBlock(blockModifier: Modifier, shape: Shape = RoundedCornerShape(12.dp)) {
@@ -134,12 +220,11 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
                 highlighted = false,
                 offsetDp = 1.8.dp,
                 strokeWidthDp = 1.4.dp,
-                shadowColorOverride =
-                  spider.accentRed.copy(alpha = if (spider.isDark) 0.35f else 0.28f),
+                shadowColorOverride = chipShadowColor,
               )
             else Modifier,
           )
-          .graphicsLayer { alpha = pulseAlpha }
+          .graphicsLayer { alpha = pulseAlphaState.value }
           .clip(shape)
           .background(baseColor),
     )
@@ -149,7 +234,7 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
     modifier = modifier.fillMaxWidth().padding(top = 8.dp),
     verticalArrangement = Arrangement.spacedBy(20.dp),
   ) {
-    // Filter chips strip (slim 30.dp pills in Spider-Verse)
+    // Filter chips strip
     val chipHeight = if (isSpiderMan) 30.dp else 32.dp
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -162,80 +247,41 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
       PulseBlock(Modifier.width(82.dp).height(chipHeight), CircleShape)
     }
 
-    // Hero card placeholder (with pulsing Spider-Web & Spider emblem in Spider-Verse!)
-    if (isSpiderMan) {
-      Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-          Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(236.dp)
-            .spiderManComicBorder(
-              shape = spider.cardShape,
-              highlighted = false,
-              offsetDp = 2.5.dp,
-              strokeWidthDp = 1.6.dp,
-              shadowColorOverride =
-                spider.accentRed.copy(alpha = if (spider.isDark) 0.48f else 0.40f),
-            )
-            .clip(spider.cardShape)
-            .background(spider.surface1),
-      ) {
-        // Pulsing web rings & subtle halftone dot pattern
-        Canvas(
-          modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.25f + 0.55f * pulseAlpha },
-        ) {
-          val cx = size.width / 2f
-          val cy = size.height / 2f
-          val maxR = minOf(size.width, size.height) * 0.46f
-          val webColor =
-            (if (spider.isDark) spider.accentCyan else spider.inkBorder).copy(alpha = 0.22f)
-          for (i in 0 until 8) {
-            val a = i * (PI / 4.0)
-            drawLine(
-              color = webColor,
-              start = Offset(cx, cy),
-              end = Offset(cx + cos(a).toFloat() * maxR, cy + sin(a).toFloat() * maxR),
-              strokeWidth = 1.dp.toPx(),
-            )
-          }
-          listOf(0.36f, 0.65f, 0.94f).forEach { ring ->
-            drawCircle(
-              color = webColor,
-              radius = maxR * ring,
-              center = Offset(cx, cy),
-              style = Stroke(width = 1.dp.toPx()),
-            )
-          }
-          // Subtle bottom-left halftone accents
-          val dotC = spider.accentRed.copy(alpha = 0.16f)
-          val step = 12.dp.toPx()
-          for (r in 0..4) {
-            for (c in 0..5) {
-              val t = 1f - ((r + c) / 10f).coerceIn(0f, 1f)
-              drawCircle(
-                color = dotC.copy(alpha = dotC.alpha * t),
-                radius = 2.4.dp.toPx() * t,
-                center = Offset(10.dp.toPx() + c * step, size.height - 10.dp.toPx() - r * step),
+    // Default Spider-Man hero web & pulsing spider crest panel across all themes
+    Box(
+      contentAlignment = Alignment.Center,
+      modifier =
+        Modifier.fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .height(236.dp)
+          .then(
+            if (isSpiderMan)
+              Modifier.spiderManComicBorder(
+                shape = heroShape,
+                highlighted = false,
+                offsetDp = 2.5.dp,
+                strokeWidthDp = 1.6.dp,
+                shadowColorOverride = heroShadowColor,
               )
-            }
-          }
-        }
-        // Center pulsing crimson spider crest
-        SpiderManEmblemCanvas(
-          color = spider.accentRed,
-          modifier = Modifier.size(56.dp).graphicsLayer {
-            alpha = 0.45f + 0.55f * pulseAlpha
-            val s = 0.94f + 0.08f * pulseAlpha
-            scaleX = s
-            scaleY = s
-          },
-        )
-      }
-    } else {
-      PulseBlock(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(240.dp),
-        RoundedCornerShape(24.dp),
+            else Modifier,
+          )
+          .clip(heroShape)
+          .background(cardSurface),
+    ) {
+      SpiderHeroWebBackdrop(
+        webColor = webBase.copy(alpha = 0.22f),
+        dotColor = accentRed.copy(alpha = 0.16f),
+        pulseState = pulseAlphaState,
+      )
+      SpiderManEmblemCanvas(
+        color = accentRed,
+        modifier = Modifier.size(56.dp).graphicsLayer {
+          val p = pulseAlphaState.value
+          alpha = 0.50f + 0.50f * p
+          val s = 0.94f + 0.08f * p
+          scaleX = s
+          scaleY = s
+        },
       )
     }
 
@@ -244,7 +290,6 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
       modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      val tileShape = if (isSpiderMan) spider.cardShape else RoundedCornerShape(10.dp)
       repeat(2) {
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -262,14 +307,13 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
                         highlighted = false,
                         offsetDp = 1.8.dp,
                         strokeWidthDp = 1.4.dp,
-                        shadowColorOverride =
-                          spider.accentRed.copy(alpha = if (spider.isDark) 0.35f else 0.28f),
+                        shadowColorOverride = chipShadowColor,
                       )
                     else Modifier,
                   )
-                  .graphicsLayer { alpha = pulseAlpha }
+                  .graphicsLayer { alpha = pulseAlphaState.value }
                   .clip(tileShape)
-                  .background(baseColor.copy(alpha = if (isSpiderMan) 0.9f else 0.5f))
+                  .background(baseColor.copy(alpha = if (isSpiderMan) 0.9f else 0.55f))
                   .padding(end = 10.dp),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -280,7 +324,7 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
                   Modifier.weight(1f)
                     .height(12.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (isSpiderMan) spider.border else baseColor),
+                    .background(barColor),
               )
             }
           }
@@ -303,10 +347,7 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            PulseBlock(
-              Modifier.fillMaxWidth().aspectRatio(1f),
-              if (isSpiderMan) spider.cardShape else RoundedCornerShape(12.dp),
-            )
+            PulseBlock(Modifier.fillMaxWidth().aspectRatio(1f), cardShape)
             PulseBlock(Modifier.fillMaxWidth(0.85f).height(12.dp), RoundedCornerShape(6.dp))
             PulseBlock(Modifier.fillMaxWidth(0.55f).height(10.dp), RoundedCornerShape(5.dp))
           }
@@ -317,8 +358,8 @@ fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
 }
 
 /**
- * Compact Spider-Verse radial web + pulsing crimson spider crest indicator.
- * Falls back to a standard [CircularProgressIndicator] when Spider-Verse theme is inactive.
+ * Default app loading indicator: radial spider web + pulsing crimson spider crest.
+ * Used across all themes; reads animation state strictly in draw/layer phases for 120fps.
  */
 @Composable
 fun SpiderManLoadingIndicator(
@@ -327,63 +368,69 @@ fun SpiderManLoadingIndicator(
   color: Color? = null,
 ) {
   val isSpiderMan = MaterialTheme.isSpiderManTheme
-  if (!isSpiderMan) {
-    CircularProgressIndicator(
-      modifier = modifier.size(size),
-      strokeWidth = if (size <= 24.dp) 2.dp else 3.dp,
-      color = color ?: MaterialTheme.colorScheme.primary,
-    )
-    return
-  }
   val spider = MaterialTheme.spiderMan
+  val isDark = if (isSpiderMan) spider.isDark else MaterialTheme.colorScheme.surface.luminance() < 0.5f
+  val accentRed = if (isSpiderMan) spider.accentRed else DefaultSpiderRed
+  val webColor =
+    (if (isSpiderMan) {
+      if (spider.isDark) spider.accentCyan else spider.inkBorder
+    } else {
+      if (isDark) DefaultSpiderCyan else DefaultSpiderInk
+    }).copy(alpha = 0.30f)
+
   val transition = rememberInfiniteTransition(label = "spider_loading_indicator")
-  val pulse by
+  val pulseState =
     transition.animateFloat(
       initialValue = 0f,
       targetValue = 1f,
       animationSpec =
         infiniteRepeatable(
-          animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+          animation = tween(durationMillis = 950, easing = SmoothBreathEasing),
           repeatMode = RepeatMode.Reverse,
         ),
       label = "spider_loading_pulse",
     )
-  val webColor = (if (spider.isDark) spider.accentCyan else spider.inkBorder).copy(alpha = 0.30f)
+
   Box(
     contentAlignment = Alignment.Center,
     modifier = modifier.size(size),
   ) {
-    Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.38f + 0.52f * pulse }) {
-      val cx = this.size.width / 2f
-      val cy = this.size.height / 2f
+    Canvas(
+      modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.42f + 0.50f * pulseState.value },
+    ) {
+      val pulse = pulseState.value
+      val cx = this.size.width * 0.5f
+      val cy = this.size.height * 0.5f
+      val center = Offset(cx, cy)
       val maxR = this.size.minDimension * 0.48f
+      val stroke1 = 1.dp.toPx()
       for (i in 0 until 8) {
-        val a = i * (PI / 4.0)
         drawLine(
           color = webColor,
-          start = Offset(cx, cy),
-          end = Offset(cx + cos(a).toFloat() * maxR, cy + sin(a).toFloat() * maxR),
-          strokeWidth = 1.dp.toPx(),
+          start = center,
+          end = Offset(cx + WebSpokeCos8[i] * maxR, cy + WebSpokeSin8[i] * maxR),
+          strokeWidth = stroke1,
         )
       }
       drawCircle(
         color = webColor,
         radius = maxR * (0.58f + 0.10f * pulse),
-        center = Offset(cx, cy),
-        style = Stroke(width = 1.dp.toPx()),
+        center = center,
+        style = Stroke(width = stroke1),
       )
       drawCircle(
-        color = spider.accentRed.copy(alpha = 0.25f + 0.25f * pulse),
+        color = accentRed.copy(alpha = 0.25f + 0.25f * pulse),
         radius = maxR * (0.86f + 0.10f * pulse),
-        center = Offset(cx, cy),
+        center = center,
         style = Stroke(width = 1.2.dp.toPx()),
       )
     }
     SpiderManEmblemCanvas(
-      color = color ?: spider.accentRed,
+      color = color ?: accentRed,
       modifier = Modifier.size(size * 0.58f).graphicsLayer {
-        alpha = 0.65f + 0.35f * pulse
-        val s = 0.90f + 0.14f * pulse
+        val pulse = pulseState.value
+        alpha = 0.68f + 0.32f * pulse
+        val s = 0.91f + 0.12f * pulse
         scaleX = s
         scaleY = s
       },
@@ -392,32 +439,32 @@ fun SpiderManLoadingIndicator(
 }
 
 /**
- * Unified detail-page loading skeleton for Albums, Mixes, Playlists, and Artists.
- * In Spider-Verse theme it matches [HomeLoadingSkeleton] with a comic hero web/emblem panel,
- * pill action placeholders, and separated rounded song cards with soft red drop shadows.
+ * Default detail-page loading skeleton for Albums, Mixes, Playlists, and Artists across all themes.
+ * Uses the Spider-Man hero web & pulsing crimson spider crest with zero per-frame recomposition.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DetailLoadingSkeleton(modifier: Modifier = Modifier) {
   val isSpiderMan = MaterialTheme.isSpiderManTheme
-  if (!isSpiderMan) {
-    Box(
-      modifier = modifier.fillMaxWidth().padding(32.dp),
-      contentAlignment = Alignment.Center,
-    ) {
-      ContainedLoadingIndicator()
-    }
-    return
-  }
   val spider = MaterialTheme.spiderMan
+  val isDark = if (isSpiderMan) spider.isDark else MaterialTheme.colorScheme.surface.luminance() < 0.5f
+  val accentRed = if (isSpiderMan) spider.accentRed else DefaultSpiderRed
+  val webBase =
+    if (isSpiderMan) (if (spider.isDark) spider.accentCyan else spider.inkBorder)
+    else (if (isDark) DefaultSpiderCyan else DefaultSpiderInk)
+  val cardSurface = if (isSpiderMan) spider.surface1 else MaterialTheme.colorScheme.surfaceContainerLow
+  val baseColor = if (isSpiderMan) spider.surface2 else MaterialTheme.colorScheme.surfaceVariant
+  val heroShape = if (isSpiderMan) spider.cardShape else RoundedCornerShape(20.dp)
+  val softShadow =
+    if (isSpiderMan) accentRed.copy(alpha = if (isDark) 0.35f else 0.28f) else Color.Transparent
+
   val transition = rememberInfiniteTransition(label = "detail_skeleton_pulse")
-  val pulseAlpha by
+  val pulseAlphaState =
     transition.animateFloat(
-      initialValue = 0.36f,
-      targetValue = 0.80f,
+      initialValue = 0.42f,
+      targetValue = 0.86f,
       animationSpec =
         infiniteRepeatable(
-          animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+          animation = tween(durationMillis = 1050, easing = SmoothBreathEasing),
           repeatMode = RepeatMode.Reverse,
         ),
       label = "detail_pulse_alpha",
@@ -428,153 +475,130 @@ fun DetailLoadingSkeleton(modifier: Modifier = Modifier) {
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    // Hero comic-panel artwork placeholder with pulsing web rings & crimson spider crest
+    // Hero artwork placeholder with cached web rings & pulsing crimson spider crest
     Box(
       contentAlignment = Alignment.Center,
       modifier =
         Modifier.size(210.dp)
-          .spiderManComicBorder(
-            shape = spider.cardShape,
-            highlighted = false,
-            offsetDp = 2.5.dp,
-            strokeWidthDp = 1.6.dp,
-            shadowColorOverride =
-              spider.accentRed.copy(alpha = if (spider.isDark) 0.48f else 0.40f),
+          .then(
+            if (isSpiderMan)
+              Modifier.spiderManComicBorder(
+                shape = heroShape,
+                highlighted = false,
+                offsetDp = 2.5.dp,
+                strokeWidthDp = 1.6.dp,
+                shadowColorOverride = accentRed.copy(alpha = if (isDark) 0.48f else 0.40f),
+              )
+            else Modifier,
           )
-          .clip(spider.cardShape)
-          .background(spider.surface1),
+          .clip(heroShape)
+          .background(cardSurface),
     ) {
-      Canvas(
-        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.25f + 0.55f * pulseAlpha },
-      ) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val maxR = minOf(size.width, size.height) * 0.46f
-        val webColor =
-          (if (spider.isDark) spider.accentCyan else spider.inkBorder).copy(alpha = 0.22f)
-        for (i in 0 until 8) {
-          val a = i * (PI / 4.0)
-          drawLine(
-            color = webColor,
-            start = Offset(cx, cy),
-            end = Offset(cx + cos(a).toFloat() * maxR, cy + sin(a).toFloat() * maxR),
-            strokeWidth = 1.dp.toPx(),
-          )
-        }
-        listOf(0.36f, 0.65f, 0.94f).forEach { ring ->
-          drawCircle(
-            color = webColor,
-            radius = maxR * ring,
-            center = Offset(cx, cy),
-            style = Stroke(width = 1.dp.toPx()),
-          )
-        }
-        val dotC = spider.accentRed.copy(alpha = 0.16f)
-        val step = 12.dp.toPx()
-        for (r in 0..4) {
-          for (c in 0..5) {
-            val t = 1f - ((r + c) / 10f).coerceIn(0f, 1f)
-            drawCircle(
-              color = dotC.copy(alpha = dotC.alpha * t),
-              radius = 2.4.dp.toPx() * t,
-              center = Offset(10.dp.toPx() + c * step, size.height - 10.dp.toPx() - r * step),
-            )
-          }
-        }
-      }
+      SpiderHeroWebBackdrop(
+        webColor = webBase.copy(alpha = 0.22f),
+        dotColor = accentRed.copy(alpha = 0.16f),
+        pulseState = pulseAlphaState,
+      )
       SpiderManEmblemCanvas(
-        color = spider.accentRed,
+        color = accentRed,
         modifier = Modifier.size(56.dp).graphicsLayer {
-          alpha = 0.45f + 0.55f * pulseAlpha
-          val s = 0.94f + 0.08f * pulseAlpha
+          val p = pulseAlphaState.value
+          alpha = 0.50f + 0.50f * p
+          val s = 0.94f + 0.08f * p
           scaleX = s
           scaleY = s
         },
       )
     }
 
-    // Title & subtitle lines
+    // Single GPU alpha layer for title, subtitle, action pills, and song rows
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+      modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = pulseAlphaState.value },
     ) {
-      Box(
-        modifier =
-          Modifier.width(196.dp)
-            .height(22.dp)
-            .graphicsLayer { alpha = pulseAlpha }
-            .clip(RoundedCornerShape(8.dp))
-            .background(spider.surface2),
-      )
-      Box(
-        modifier =
-          Modifier.width(128.dp)
-            .height(14.dp)
-            .graphicsLayer { alpha = pulseAlpha }
-            .clip(RoundedCornerShape(6.dp))
-            .background(spider.surface2),
-      )
-    }
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Box(
+          modifier =
+            Modifier.width(196.dp)
+              .height(22.dp)
+              .clip(RoundedCornerShape(8.dp))
+              .background(baseColor),
+        )
+        Box(
+          modifier =
+            Modifier.width(128.dp)
+              .height(14.dp)
+              .clip(RoundedCornerShape(6.dp))
+              .background(baseColor),
+        )
+      }
 
-    // Action row placeholder (play + shuffle + secondary pills)
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Box(
-        modifier =
-          Modifier.size(44.dp)
-            .spiderManComicBorder(
-              shape = CircleShape,
-              highlighted = false,
-              offsetDp = 1.8.dp,
-              strokeWidthDp = 1.2.dp,
-              shadowColorOverride =
-                spider.accentRed.copy(alpha = if (spider.isDark) 0.35f else 0.28f),
-            )
-            .graphicsLayer { alpha = pulseAlpha }
-            .clip(CircleShape)
-            .background(spider.surface2),
-      )
-      Box(
-        modifier =
-          Modifier.width(124.dp)
-            .height(48.dp)
-            .spiderManComicBorder(
-              shape = CircleShape,
-              highlighted = false,
-              offsetDp = 2.dp,
-              strokeWidthDp = 1.4.dp,
-              shadowColorOverride =
-                spider.accentRed.copy(alpha = if (spider.isDark) 0.44f else 0.36f),
-            )
-            .graphicsLayer { alpha = pulseAlpha }
-            .clip(CircleShape)
-            .background(spider.accentRed.copy(alpha = 0.72f)),
-      )
-      Box(
-        modifier =
-          Modifier.size(44.dp)
-            .spiderManComicBorder(
-              shape = CircleShape,
-              highlighted = false,
-              offsetDp = 1.8.dp,
-              strokeWidthDp = 1.2.dp,
-              shadowColorOverride =
-                spider.accentRed.copy(alpha = if (spider.isDark) 0.35f else 0.28f),
-            )
-            .graphicsLayer { alpha = pulseAlpha }
-            .clip(CircleShape)
-            .background(spider.surface2),
-      )
-    }
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Box(
+          modifier =
+            Modifier.size(44.dp)
+              .then(
+                if (isSpiderMan)
+                  Modifier.spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = false,
+                    offsetDp = 1.8.dp,
+                    strokeWidthDp = 1.2.dp,
+                    shadowColorOverride = softShadow,
+                  )
+                else Modifier,
+              )
+              .clip(CircleShape)
+              .background(baseColor),
+        )
+        Box(
+          modifier =
+            Modifier.width(124.dp)
+              .height(48.dp)
+              .then(
+                if (isSpiderMan)
+                  Modifier.spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = false,
+                    offsetDp = 2.dp,
+                    strokeWidthDp = 1.4.dp,
+                    shadowColorOverride = accentRed.copy(alpha = if (isDark) 0.44f else 0.36f),
+                  )
+                else Modifier,
+              )
+              .clip(CircleShape)
+              .background(accentRed.copy(alpha = 0.72f)),
+        )
+        Box(
+          modifier =
+            Modifier.size(44.dp)
+              .then(
+                if (isSpiderMan)
+                  Modifier.spiderManComicBorder(
+                    shape = CircleShape,
+                    highlighted = false,
+                    offsetDp = 1.8.dp,
+                    strokeWidthDp = 1.2.dp,
+                    shadowColorOverride = softShadow,
+                  )
+                else Modifier,
+              )
+              .clip(CircleShape)
+              .background(baseColor),
+        )
+      }
 
-    // Separated song-card placeholders
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-    ) {
-      repeat(5) {
-        ListItemPlaceHolder(modifier = Modifier.graphicsLayer { alpha = pulseAlpha })
+      Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        repeat(5) {
+          ListItemPlaceHolder()
+        }
       }
     }
   }
@@ -610,7 +634,7 @@ fun HomePaginationSkeleton(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        SpiderManLoadingIndicator(size = if (isSpiderMan) 20.dp else 16.dp)
+        SpiderManLoadingIndicator(size = 20.dp)
         Text(
           text = "Loading more…",
           style = MaterialTheme.typography.labelMedium,

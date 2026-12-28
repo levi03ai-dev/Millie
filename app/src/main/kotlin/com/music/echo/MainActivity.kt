@@ -383,9 +383,7 @@ class MainActivity : ComponentActivity() {
     ) {
       return false
     }
-    val isSpiderManLaunch =
-      dataStore.get(echo.music.iad1tya.constants.IsSpiderManThemeKey, false)
-    if (!dataStore.get(LaunchIntroKey, false) && !isSpiderManLaunch) return false
+    if (!dataStore.get(LaunchIntroKey, true)) return false
     val animatorScale =
       android.provider.Settings.Global.getFloat(
         contentResolver,

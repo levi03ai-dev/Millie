@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -188,11 +190,11 @@ fun SpiderManSeekbar(
     )
 
   val shouldAnimate = isPlaying || isBuffering
-  val pulsePhase: Float
-  val shimmerPhase: Float
+  val pulsePhaseState: State<Float>?
+  val shimmerPhaseState: State<Float>?
   if (shouldAnimate) {
     val transition = rememberInfiniteTransition(label = "spiderSeekbarAnim")
-    val pPhase by
+    pulsePhaseState =
       transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -207,7 +209,7 @@ fun SpiderManSeekbar(
           ),
         label = "spiderSeekPulse",
       )
-    val shPhase by
+    shimmerPhaseState =
       transition.animateFloat(
         initialValue = -0.3f,
         targetValue = 1.3f,
@@ -222,11 +224,9 @@ fun SpiderManSeekbar(
           ),
         label = "spiderSeekShimmer",
       )
-    pulsePhase = pPhase
-    shimmerPhase = shPhase
   } else {
-    pulsePhase = 0f
-    shimmerPhase = -1f
+    pulsePhaseState = null
+    shimmerPhaseState = null
   }
 
   val edgePad = 12.dp
@@ -283,6 +283,7 @@ fun SpiderManSeekbar(
     contentAlignment = Alignment.Center,
   ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
+      val shimmerPhase = shimmerPhaseState?.value ?: -1f
       val cy = size.height / 2f
       val padPx = edgePad.toPx()
       val usableW = (size.width - padPx * 2f).coerceAtLeast(1f)
@@ -358,17 +359,7 @@ fun SpiderManSeekbar(
       }
     }
 
-    // Bare floating Spider emblem (no outer circle/medallion background) with subtle die-cut cutout
-    val breathScale =
-      if (shouldAnimate) {
-        val wave = kotlin.math.sin(pulsePhase * 2.0 * PI).toFloat()
-        1f + (if (isBuffering) 0.12f else 0.06f) * wave
-      } else 1f
-    val swayDegrees =
-      if (shouldAnimate) {
-        val wave = kotlin.math.sin(pulsePhase * 2.0 * PI).toFloat()
-        (if (isBuffering) 9f else 4f) * wave
-      } else 0f
+    // Bare floating Spider emblem animated strictly on GPU graphicsLayer
     Box(
       modifier =
         Modifier.fillMaxSize().graphicsLayer {
@@ -385,9 +376,18 @@ fun SpiderManSeekbar(
         knockoutWidth = 2.0.dp,
         modifier =
           Modifier.size(spiderSize).graphicsLayer {
-            scaleX = breathScale
-            scaleY = breathScale
-            rotationZ = 90f + swayDegrees
+            val phase = pulsePhaseState?.value
+            if (phase != null) {
+              val wave = kotlin.math.sin(phase * 2.0 * PI).toFloat()
+              val s = 1f + (if (isBuffering) 0.12f else 0.06f) * wave
+              scaleX = s
+              scaleY = s
+              rotationZ = 90f + (if (isBuffering) 9f else 4f) * wave
+            } else {
+              scaleX = 1f
+              scaleY = 1f
+              rotationZ = 90f
+            }
           },
       )
     }
@@ -671,46 +671,41 @@ fun Modifier.spiderManComicBorder(
         highlighted && tokens.isDark -> tokens.accentRed
         else -> tokens.inkBorder
       }
-  return this
-    .drawBehind {
-      val d = offsetDp.toPx()
+  return this.drawWithCache {
+    val d = offsetDp.toPx()
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val fullStrokePx = strokeWidthDp.toPx()
+    val drawBorder = fullStrokePx > 0f && outlineColor.alpha > 0f
+    val thinStroke =
+      if (drawBorder) Stroke(width = (fullStrokePx * 0.40f).coerceAtLeast(0.65.dp.toPx()))
+      else null
+    val fullStroke = if (drawBorder) Stroke(width = fullStrokePx) else null
+    val upperLeftClip =
+      if (drawBorder) {
+        val pad = fullStrokePx * 2f
+        Path().apply {
+          moveTo(-pad, -pad)
+          lineTo(size.width + pad, -pad)
+          lineTo(-pad, size.height + pad)
+          close()
+        }
+      } else null
+
+    onDrawWithContent {
       if (d > 0f) {
-        val outline = shape.createOutline(size, layoutDirection, this)
         translate(left = d, top = d) {
           drawOutline(outline = outline, color = shadowColor)
         }
       }
-    }
-    .drawWithContent {
       drawContent()
-      val fullStrokePx = strokeWidthDp.toPx()
-      if (fullStrokePx > 0f && outlineColor.alpha > 0f) {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val thinStrokePx = (fullStrokePx * 0.40f).coerceAtLeast(0.65.dp.toPx())
-        // Thin sleek outline all around (visible on the lower-right side meeting the red shadow)
-        drawOutline(
-          outline = outline,
-          color = outlineColor,
-          style = Stroke(width = thinStrokePx),
-        )
-        // Bold crisp ink outline on the upper-left diagonal half (top & left edges)
-        val pad = fullStrokePx * 2f
-        val upperLeftClip =
-          Path().apply {
-            moveTo(-pad, -pad)
-            lineTo(size.width + pad, -pad)
-            lineTo(-pad, size.height + pad)
-            close()
-          }
+      if (drawBorder && thinStroke != null && fullStroke != null && upperLeftClip != null) {
+        drawOutline(outline = outline, color = outlineColor, style = thinStroke)
         clipPath(upperLeftClip) {
-          drawOutline(
-            outline = outline,
-            color = outlineColor,
-            style = Stroke(width = fullStrokePx),
-          )
+          drawOutline(outline = outline, color = outlineColor, style = fullStroke)
         }
       }
     }
+  }
 }
 
 /** Backwards-compatible alias delegating to the distinct comic-panel border. */
@@ -721,32 +716,37 @@ fun Modifier.spiderManGlitchBorder(
   offsetDp: Dp = 2.5.dp,
 ): Modifier = spiderManComicBorder(shape = shape, highlighted = highlighted, offsetDp = offsetDp)
 
-/** Lightweight subtle geometric spider-web accent drawn in the top-right corner. */
+/** Lightweight subtle geometric spider-web accent drawn in the top-right corner (cached). */
 @Composable
 fun Modifier.spiderManWebCorner(
   alpha: Float = 0.08f,
 ): Modifier {
   val tokens = MaterialTheme.spiderMan
   val lineColor = (if (tokens.isDark) tokens.accentCyan else tokens.inkBorder).copy(alpha = alpha)
-  return this.drawWithContent {
-    drawContent()
+  return this.drawWithCache {
     val origin = Offset(size.width, 0f)
     val maxR = minOf(size.width, size.height) * 0.42f
     val rays = 6
-    val angles = (0..rays).map { PI * 0.5 + (PI * 0.5) * (it.toFloat() / rays) }
-    angles.forEach { a ->
-      val end = Offset(origin.x + cos(a).toFloat() * maxR, origin.y + sin(a).toFloat() * maxR)
-      drawLine(color = lineColor, start = origin, end = end, strokeWidth = 1.dp.toPx())
+    val angles = DoubleArray(rays + 1) { PI * 0.5 + (PI * 0.5) * (it.toFloat() / rays) }
+    val webPath = Path()
+    for (a in angles) {
+      webPath.moveTo(origin.x, origin.y)
+      webPath.lineTo(origin.x + cos(a).toFloat() * maxR, origin.y + sin(a).toFloat() * maxR)
     }
-    listOf(0.32f, 0.60f, 0.88f).forEach { ring ->
+    val ringStroke = Stroke(width = 0.95.dp.toPx())
+    val ringFractions = floatArrayOf(0.32f, 0.60f, 0.88f)
+    for (ring in ringFractions) {
       val r = maxR * ring
-      for (i in 0 until angles.lastIndex) {
+      for (i in 0 until rays) {
         val a1 = angles[i]
         val a2 = angles[i + 1]
-        val p1 = Offset(origin.x + cos(a1).toFloat() * r, origin.y + sin(a1).toFloat() * r)
-        val p2 = Offset(origin.x + cos(a2).toFloat() * r, origin.y + sin(a2).toFloat() * r)
-        drawLine(color = lineColor, start = p1, end = p2, strokeWidth = 0.9.dp.toPx())
+        webPath.moveTo(origin.x + cos(a1).toFloat() * r, origin.y + sin(a1).toFloat() * r)
+        webPath.lineTo(origin.x + cos(a2).toFloat() * r, origin.y + sin(a2).toFloat() * r)
       }
+    }
+    onDrawWithContent {
+      drawContent()
+      drawPath(path = webPath, color = lineColor, style = ringStroke)
     }
   }
 }
@@ -755,6 +755,7 @@ fun Modifier.spiderManWebCorner(
  * Animated circular Spider-Web Play/Pause button (replaces Material's star/cookie wavy blob).
  * Features 8 fine radial silk spokes, 2 scalloped concentric web rings that slowly spin & breathe
  * while playing, a crisp dark ink rim, a bold red comic offset shadow, and a centered Play/Pause glyph.
+ * Only ticks infinite animations while [isPlaying] is true and reads them strictly in draw phase.
  */
 @Composable
 fun SpiderManPlayPauseButton(
@@ -772,38 +773,45 @@ fun SpiderManPlayPauseButton(
   iconResOverride: Int? = null,
   contentDescription: String? = null,
 ) {
-  val infiniteTransition = rememberInfiniteTransition(label = "spiderWebPlayPause")
-  val rawRotation by
-    infiniteTransition.animateFloat(
-      initialValue = 0f,
-      targetValue = 360f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = 12000, easing = LinearEasing),
-          repeatMode = RepeatMode.Restart,
-        ),
-      label = "spiderWebRotation",
-    )
-  val webPulse by
-    infiniteTransition.animateFloat(
-      initialValue = 0.92f,
-      targetValue = 1.04f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = 1400),
-          repeatMode = RepeatMode.Reverse,
-        ),
-      label = "spiderWebPulse",
-    )
+  val rawRotationState: State<Float>?
+  val webPulseState: State<Float>?
+  if (isPlaying) {
+    val infiniteTransition = rememberInfiniteTransition(label = "spiderWebPlayPause")
+    rawRotationState =
+      infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec =
+          infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+          ),
+        label = "spiderWebRotation",
+      )
+    webPulseState =
+      infiniteTransition.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.04f,
+        animationSpec =
+          infiniteRepeatable(
+            animation = tween(durationMillis = 1400),
+            repeatMode = RepeatMode.Reverse,
+          ),
+        label = "spiderWebPulse",
+      )
+  } else {
+    rawRotationState = null
+    webPulseState = null
+  }
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
-  val pressScale by
+  val pressScaleState =
     animateFloatAsState(
       targetValue = if (isPressed) 0.93f else 1f,
       animationSpec = SpiderManMotion.snappySpring(),
       label = "spiderPlayPress",
     )
-  val activeAlpha by
+  val activeAlphaState =
     animateFloatAsState(
       targetValue = if (isPlaying) 1f else 0.58f,
       animationSpec = tween(220),
@@ -816,8 +824,9 @@ fun SpiderManPlayPauseButton(
       modifier
         .size(size)
         .graphicsLayer {
-          scaleX = pressScale
-          scaleY = pressScale
+          val ps = pressScaleState.value
+          scaleX = ps
+          scaleY = ps
         }
         .spiderManComicBorder(
           shape = CircleShape,
@@ -836,52 +845,60 @@ fun SpiderManPlayPauseButton(
           onClick = onClick,
         ),
   ) {
-    // Rotating geometric spider-web overlay inside the circular button
-    Canvas(modifier = Modifier.fillMaxSize()) {
-      val cx = this.size.width / 2f
-      val cy = this.size.height / 2f
-      val baseR = (this.size.minDimension / 2f) * (if (isPlaying) webPulse else 0.95f)
-      val strokeW = (if (this.size.minDimension >= 120f) 1.5.dp else 1.dp).toPx()
-      val spokes = 8
-      val angleStep = (2.0 * PI) / spokes
-      val tint = webColor.copy(alpha = webColor.alpha * activeAlpha)
-
-      rotate(degrees = if (isPlaying) rawRotation else 15f, pivot = Offset(cx, cy)) {
-        // Radial silk spokes
-        for (i in 0 until spokes) {
-          val a = i * angleStep
-          drawLine(
-            color = tint,
-            start = Offset(cx, cy),
-            end =
-              Offset(
-                cx + cos(a).toFloat() * baseR * 1.05f,
-                cy + sin(a).toFloat() * baseR * 1.05f,
-              ),
-            strokeWidth = strokeW,
-          )
-        }
-        // 2 concentric scalloped web rings
-        val path = Path()
-        listOf(0.56f, 0.86f).forEach { factor ->
-          path.reset()
-          val r = baseR * factor
-          val dip = r * 0.84f
+    // Cached geometric spider-web overlay rotated & scaled strictly on GPU draw phase
+    Box(
+      modifier =
+        Modifier.fillMaxSize().drawWithCache {
+          val cx = this.size.width * 0.5f
+          val cy = this.size.height * 0.5f
+          val baseR = this.size.minDimension * 0.5f
+          val strokeW = (if (this.size.minDimension >= 120f) 1.5.dp else 1.dp).toPx()
+          val webStroke = Stroke(width = strokeW)
+          val spokes = 8
+          val angleStep = (2.0 * PI) / spokes
+          val webPath = Path()
           for (i in 0 until spokes) {
-            val a1 = i * angleStep
-            val a2 = (i + 1) * angleStep
-            val aMid = (a1 + a2) / 2.0
-            val p1 = Offset(cx + cos(a1).toFloat() * r, cy + sin(a1).toFloat() * r)
-            val p2 = Offset(cx + cos(a2).toFloat() * r, cy + sin(a2).toFloat() * r)
-            val ctrl = Offset(cx + cos(aMid).toFloat() * dip, cy + sin(aMid).toFloat() * dip)
-            if (i == 0) path.moveTo(p1.x, p1.y)
-            path.quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
+            val a = i * angleStep
+            webPath.moveTo(cx, cy)
+            webPath.lineTo(
+              cx + cos(a).toFloat() * baseR * 1.05f,
+              cy + sin(a).toFloat() * baseR * 1.05f,
+            )
           }
-          path.close()
-          drawPath(path = path, color = tint, style = Stroke(width = strokeW))
-        }
-      }
-    }
+          val ringFactors = floatArrayOf(0.56f, 0.86f)
+          for (factor in ringFactors) {
+            val r = baseR * factor
+            val dip = r * 0.84f
+            for (i in 0 until spokes) {
+              val a1 = i * angleStep
+              val a2 = (i + 1) * angleStep
+              val aMid = (a1 + a2) * 0.5
+              val p1x = cx + cos(a1).toFloat() * r
+              val p1y = cy + sin(a1).toFloat() * r
+              if (i == 0) webPath.moveTo(p1x, p1y)
+              webPath.quadraticTo(
+                cx + cos(aMid).toFloat() * dip,
+                cy + sin(aMid).toFloat() * dip,
+                cx + cos(a2).toFloat() * r,
+                cy + sin(a2).toFloat() * r,
+              )
+            }
+          }
+          onDrawBehind {
+            val rot = rawRotationState?.value ?: 15f
+            val scale = webPulseState?.value ?: 0.95f
+            val tint = webColor.copy(alpha = webColor.alpha * activeAlphaState.value)
+            rotate(degrees = rot, pivot = Offset(cx, cy)) {
+              drawContext.canvas.save()
+              drawContext.canvas.translate(cx, cy)
+              drawContext.canvas.scale(scale, scale)
+              drawContext.canvas.translate(-cx, -cy)
+              drawPath(path = webPath, color = tint, style = webStroke)
+              drawContext.canvas.restore()
+            }
+          }
+        },
+    )
 
     Icon(
       painter =
@@ -898,7 +915,7 @@ fun SpiderManPlayPauseButton(
 /**
  * Lightweight subtle spider-web accent anchored along the vertical middle of the left screen edge,
  * spanning roughly [widthFraction] of the screen width and 2 * [heightFraction] of the screen
- * height to balance the top-right corner web.
+ * height to balance the top-right corner web. Cached once per size change.
  */
 @Composable
 fun Modifier.spiderManWebLeftMiddle(
@@ -908,48 +925,51 @@ fun Modifier.spiderManWebLeftMiddle(
 ): Modifier {
   val tokens = MaterialTheme.spiderMan
   val lineColor = (if (tokens.isDark) tokens.accentCyan else tokens.inkBorder).copy(alpha = alpha)
-  return this.drawWithContent {
-    drawContent()
-    if (size.width <= 0f || size.height <= 0f) return@drawWithContent
+  return this.drawWithCache {
+    if (size.width <= 0f || size.height <= 0f) {
+      return@drawWithCache onDrawWithContent { drawContent() }
+    }
     val origin = Offset(0f, size.height * 0.5f)
     val maxRx = size.width * widthFraction
     val maxRy = size.height * heightFraction
     val rays = 8
     val startAngle = -PI * 0.48
     val sweepAngle = PI * 0.96
-    val angles = (0..rays).map { startAngle + sweepAngle * (it.toFloat() / rays) }
-    val strokeW = 1.dp.toPx()
-    angles.forEach { a ->
-      val end = Offset(origin.x + cos(a).toFloat() * maxRx, origin.y + sin(a).toFloat() * maxRy)
-      drawLine(color = lineColor, start = origin, end = end, strokeWidth = strokeW)
+    val angles = DoubleArray(rays + 1) { startAngle + sweepAngle * (it.toFloat() / rays) }
+    val webPath = Path()
+    for (a in angles) {
+      webPath.moveTo(origin.x, origin.y)
+      webPath.lineTo(origin.x + cos(a).toFloat() * maxRx, origin.y + sin(a).toFloat() * maxRy)
     }
-    val ringStroke = Stroke(width = 0.9.dp.toPx())
-    val path = Path()
-    listOf(0.28f, 0.52f, 0.74f, 0.94f).forEach { ring ->
+    val ringStroke = Stroke(width = 0.95.dp.toPx())
+    val ringFractions = floatArrayOf(0.28f, 0.52f, 0.74f, 0.94f)
+    for (ring in ringFractions) {
       val rx = maxRx * ring
       val ry = maxRy * ring
       val dip = 0.84f
-      path.reset()
-      for (i in 0 until angles.lastIndex) {
+      for (i in 0 until rays) {
         val a1 = angles[i]
         val a2 = angles[i + 1]
         val aMid = (a1 + a2) * 0.5
-        val p1 = Offset(origin.x + cos(a1).toFloat() * rx, origin.y + sin(a1).toFloat() * ry)
-        val p2 = Offset(origin.x + cos(a2).toFloat() * rx, origin.y + sin(a2).toFloat() * ry)
-        val ctrl =
-          Offset(
-            origin.x + cos(aMid).toFloat() * rx * dip,
-            origin.y + sin(aMid).toFloat() * ry * dip,
-          )
-        if (i == 0) path.moveTo(p1.x, p1.y)
-        path.quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
+        val p1x = origin.x + cos(a1).toFloat() * rx
+        val p1y = origin.y + sin(a1).toFloat() * ry
+        if (i == 0) webPath.moveTo(p1x, p1y)
+        webPath.quadraticTo(
+          origin.x + cos(aMid).toFloat() * rx * dip,
+          origin.y + sin(aMid).toFloat() * ry * dip,
+          origin.x + cos(a2).toFloat() * rx,
+          origin.y + sin(a2).toFloat() * ry,
+        )
       }
-      drawPath(path = path, color = lineColor, style = ringStroke)
+    }
+    onDrawWithContent {
+      drawContent()
+      drawPath(path = webPath, color = lineColor, style = ringStroke)
     }
   }
 }
 
-/** Crisp geometric minimal spider silhouette emblem drawn in pure Compose vector paths. */
+/** Crisp geometric minimal spider silhouette emblem with cached vector paths (zero per-frame GC). */
 @Composable
 fun SpiderManEmblemCanvas(
   color: Color,
@@ -957,67 +977,70 @@ fun SpiderManEmblemCanvas(
   knockoutColor: Color = Color.Transparent,
   knockoutWidth: Dp = 0.dp,
 ) {
-  Canvas(modifier = modifier) {
-    val cx = size.width / 2f
-    val cy = size.height / 2f
-    val s = size.minDimension
-    val baseStrokeW = (s * 0.068f).coerceAtLeast(1.2.dp.toPx())
-    val path = Path()
+  Box(
+    modifier =
+      modifier.drawWithCache {
+        val cx = size.width * 0.5f
+        val cy = size.height * 0.5f
+        val s = size.minDimension
+        val baseStrokeW = (s * 0.068f).coerceAtLeast(1.2.dp.toPx())
+        val extraPx =
+          if (knockoutColor.alpha > 0f && knockoutWidth > 0.dp) knockoutWidth.toPx() else 0f
+        val legPath = Path()
+        for (dirIdx in 0..1) {
+          val dir = if (dirIdx == 0) -1f else 1f
+          legPath.moveTo(cx + dir * s * 0.07f, cy - s * 0.07f)
+          legPath.lineTo(cx + dir * s * 0.24f, cy - s * 0.24f)
+          legPath.lineTo(cx + dir * s * 0.34f, cy - s * 0.38f)
 
-    fun drawSpiderPass(passColor: Color, extraPx: Float) {
-      val pad = extraPx / 2f
-      val legStroke =
-        Stroke(
-          width = baseStrokeW + extraPx,
-          cap = androidx.compose.ui.graphics.StrokeCap.Round,
-          join = androidx.compose.ui.graphics.StrokeJoin.Round,
-        )
+          legPath.moveTo(cx + dir * s * 0.09f, cy - s * 0.01f)
+          legPath.lineTo(cx + dir * s * 0.31f, cy - s * 0.11f)
+          legPath.lineTo(cx + dir * s * 0.42f, cy - s * 0.22f)
 
-      // Stylized body (head + abdomen)
-      drawOval(
-        color = passColor,
-        topLeft = Offset(cx - s * 0.08f - pad, cy - s * 0.16f - pad),
-        size = Size(s * 0.16f + extraPx, s * 0.15f + extraPx),
-      )
-      drawOval(
-        color = passColor,
-        topLeft = Offset(cx - s * 0.11f - pad, cy - s * 0.02f - pad),
-        size = Size(s * 0.22f + extraPx, s * 0.24f + extraPx),
-      )
+          legPath.moveTo(cx + dir * s * 0.09f, cy + s * 0.05f)
+          legPath.lineTo(cx + dir * s * 0.32f, cy + s * 0.08f)
+          legPath.lineTo(cx + dir * s * 0.40f, cy + s * 0.22f)
 
-      // 4 pairs of sharp angled Spider-Verse legs (mirrored left/right)
-      for (dir in listOf(-1f, 1f)) {
-        path.reset()
-        path.moveTo(cx + dir * s * 0.07f, cy - s * 0.07f)
-        path.lineTo(cx + dir * s * 0.24f, cy - s * 0.24f)
-        path.lineTo(cx + dir * s * 0.34f, cy - s * 0.38f)
-        drawPath(path, color = passColor, style = legStroke)
+          legPath.moveTo(cx + dir * s * 0.07f, cy + s * 0.11f)
+          legPath.lineTo(cx + dir * s * 0.22f, cy + s * 0.24f)
+          legPath.lineTo(cx + dir * s * 0.28f, cy + s * 0.40f)
+        }
+        val mainStroke =
+          Stroke(
+            width = baseStrokeW,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round,
+          )
+        val knockoutStroke =
+          if (extraPx > 0f) {
+            Stroke(
+              width = baseStrokeW + extraPx,
+              cap = androidx.compose.ui.graphics.StrokeCap.Round,
+              join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            )
+          } else null
+        val headTopLeft = Offset(cx - s * 0.08f, cy - s * 0.16f)
+        val headSize = Size(s * 0.16f, s * 0.15f)
+        val bodyTopLeft = Offset(cx - s * 0.11f, cy - s * 0.02f)
+        val bodySize = Size(s * 0.22f, s * 0.24f)
+        val koPad = extraPx * 0.5f
+        val koHeadTopLeft = Offset(cx - s * 0.08f - koPad, cy - s * 0.16f - koPad)
+        val koHeadSize = Size(s * 0.16f + extraPx, s * 0.15f + extraPx)
+        val koBodyTopLeft = Offset(cx - s * 0.11f - koPad, cy - s * 0.02f - koPad)
+        val koBodySize = Size(s * 0.22f + extraPx, s * 0.24f + extraPx)
 
-        path.reset()
-        path.moveTo(cx + dir * s * 0.09f, cy - s * 0.01f)
-        path.lineTo(cx + dir * s * 0.31f, cy - s * 0.11f)
-        path.lineTo(cx + dir * s * 0.42f, cy - s * 0.22f)
-        drawPath(path, color = passColor, style = legStroke)
-
-        path.reset()
-        path.moveTo(cx + dir * s * 0.09f, cy + s * 0.05f)
-        path.lineTo(cx + dir * s * 0.32f, cy + s * 0.08f)
-        path.lineTo(cx + dir * s * 0.40f, cy + s * 0.22f)
-        drawPath(path, color = passColor, style = legStroke)
-
-        path.reset()
-        path.moveTo(cx + dir * s * 0.07f, cy + s * 0.11f)
-        path.lineTo(cx + dir * s * 0.22f, cy + s * 0.24f)
-        path.lineTo(cx + dir * s * 0.28f, cy + s * 0.40f)
-        drawPath(path, color = passColor, style = legStroke)
-      }
-    }
-
-    if (knockoutColor.alpha > 0f && knockoutWidth > 0.dp) {
-      drawSpiderPass(passColor = knockoutColor, extraPx = knockoutWidth.toPx())
-    }
-    drawSpiderPass(passColor = color, extraPx = 0f)
-  }
+        onDrawBehind {
+          if (knockoutStroke != null) {
+            drawOval(color = knockoutColor, topLeft = koHeadTopLeft, size = koHeadSize)
+            drawOval(color = knockoutColor, topLeft = koBodyTopLeft, size = koBodySize)
+            drawPath(legPath, color = knockoutColor, style = knockoutStroke)
+          }
+          drawOval(color = color, topLeft = headTopLeft, size = headSize)
+          drawOval(color = color, topLeft = bodyTopLeft, size = bodySize)
+          drawPath(legPath, color = color, style = mainStroke)
+        }
+      },
+  )
 }
 
 /**
