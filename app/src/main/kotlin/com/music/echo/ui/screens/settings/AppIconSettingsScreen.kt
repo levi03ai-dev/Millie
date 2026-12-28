@@ -206,7 +206,7 @@ fun AppIconSettingsScreen(
           ),
           AppIconOption(
             AppIconType.ECHO_CAT,
-            "Echo Cat",
+            "Millie Cat",
             "A playful cat by Alarp_Svc",
             R.mipmap.echo_cat_icon,
           ),
@@ -218,7 +218,7 @@ fun AppIconSettingsScreen(
           ),
           AppIconOption(
             AppIconType.DEFAULT,
-            "New Icon",
+            "Millie Default",
             "The standard vibrant icon",
             R.mipmap.ic_launcher,
           ),

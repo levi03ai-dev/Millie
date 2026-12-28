@@ -210,7 +210,7 @@ fun SettingDialoge(
               Material3SettingsItem(
                 title = {
                   Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Echo Wrapped")
+                    Text("Millie Wrapped")
                     Spacer(Modifier.width(8.dp))
                     Surface(
                       color = MaterialTheme.colorScheme.primaryContainer,
@@ -469,7 +469,7 @@ private fun DesktopReleaseBannerCard(
           }
           Spacer(Modifier.height(2.dp))
           Text(
-            text = "Echo Music for your desktop",
+            text = "Millie Music for your desktop",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

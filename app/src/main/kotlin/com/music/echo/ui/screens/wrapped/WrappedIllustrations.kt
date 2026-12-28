@@ -521,7 +521,7 @@ internal fun AlbumCrate3D(
               color = palette.ink,
             )
             Text(
-              "Spun ${crate.playCount} times for ${crate.minutesListened} minutes on Echo.",
+              "Spun ${crate.playCount} times for ${crate.minutesListened} minutes on Millie.",
               style = bodyStyle(12.sp),
               color = palette.muted,
             )
@@ -709,7 +709,7 @@ internal fun ReceiptOrderBanner(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(
-      "ECHO RECEIPT #$orderNumber",
+      "MILLIE RECEIPT #$orderNumber",
       fontFamily = FontFamily.Monospace,
       fontWeight = FontWeight.Bold,
       fontSize = 11.sp,

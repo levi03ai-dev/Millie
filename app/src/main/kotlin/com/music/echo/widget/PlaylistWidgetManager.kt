@@ -602,12 +602,14 @@ constructor(
   }
 
   private fun getRoundedAppIcon(cornerRadius: Float): Bitmap {
-    val cacheKey = cornerRadius.toInt()
+    val iconRes = echo.music.iad1tya.utils.IconUtils.getActiveIconMipmapRes(context)
+    val cacheKey = cornerRadius.toInt() xor iconRes
     roundedAppIconCache[cacheKey]?.let {
       return it
     }
 
-    val drawable = context.packageManager.getApplicationIcon(context.packageName)
+    val drawable =
+      context.getDrawable(iconRes) ?: context.packageManager.getApplicationIcon(context.packageName)
     val size = 300
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)

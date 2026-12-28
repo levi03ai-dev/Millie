@@ -766,7 +766,7 @@ internal constructor(
             if (topArtist != null) {
               "Thank you for spinning ${topArtist.title} for ${topArtistEntry?.minutesListened ?: 0} minutes this year — every late-night queue and full-volume chorus meant everything."
             } else {
-              "Thank you for pressing play on Echo Music every day this year."
+              "Thank you for pressing play on Millie Music every day this year."
             },
           runnerUpArtistNames = topArtists.drop(1).take(3).map { it.title },
           topPodcastShowName = topPod?.showName,

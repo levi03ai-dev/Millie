@@ -383,7 +383,9 @@ class MainActivity : ComponentActivity() {
     ) {
       return false
     }
-    if (!dataStore.get(LaunchIntroKey, false)) return false
+    val isSpiderManLaunch =
+      dataStore.get(echo.music.iad1tya.constants.IsSpiderManThemeKey, false)
+    if (!dataStore.get(LaunchIntroKey, false) && !isSpiderManLaunch) return false
     val animatorScale =
       android.provider.Settings.Global.getFloat(
         contentResolver,
@@ -561,9 +563,17 @@ class MainActivity : ComponentActivity() {
     }
 
     val playLaunchIntro = savedInstanceState == null && shouldPlayLaunchIntro(intent)
+    val launchIsSpiderMan = dataStore.get(echo.music.iad1tya.constants.IsSpiderManThemeKey, false)
+    val launchDarkModePref = dataStore.get(DarkModeKey, "AUTO")
     launchIntroState = MutableTransitionState(playLaunchIntro)
 
     setContent {
+      val launchIsDark =
+        when (launchDarkModePref) {
+          "ON" -> true
+          "OFF" -> false
+          else -> isSystemInDarkTheme()
+        }
       Box(modifier = Modifier.fillMaxSize()) {
         echomusicApp(
           playerConnection = playerConnection,
@@ -577,7 +587,11 @@ class MainActivity : ComponentActivity() {
           enter = fadeIn(),
           exit = fadeOut(animationSpec = tween(durationMillis = 300)),
         ) {
-          LaunchIntro(onFinished = { launchIntroState.targetState = false })
+          LaunchIntro(
+            onFinished = { launchIntroState.targetState = false },
+            isSpiderManTheme = launchIsSpiderMan,
+            isDarkTheme = launchIsDark,
+          )
         }
         if (playLaunchIntro) {
           LaunchedEffect(Unit) {
@@ -2098,7 +2112,7 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
                   Text(
-                    "Enter the 6-digit Echo Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
+                    "Enter the 6-digit Millie Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
                   )
                   androidx.compose.material3.OutlinedTextField(
                     value = codeInput,

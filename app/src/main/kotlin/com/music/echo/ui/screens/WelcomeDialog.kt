@@ -130,8 +130,9 @@ private fun WelcomeAppCard() {
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+      val activeIconRes = echo.music.iad1tya.ui.component.rememberActiveAppIconRes()
       AsyncImage(
-        model = R.mipmap.ic_launcher,
+        model = activeIconRes,
         contentDescription = null,
         modifier =
           Modifier.size(100.dp)

@@ -262,7 +262,10 @@ object ComposeToImage {
 
         canvas.drawOval(logoBoxRect, logoBgPaint)
 
-        val rawLogo = context.getDrawable(R.mipmap.ic_launcher)?.toBitmap()
+        val rawLogo =
+          context
+            .getDrawable(echo.music.iad1tya.utils.IconUtils.getActiveIconMipmapRes(context))
+            ?.toBitmap()
         rawLogo?.let {
           val logoPaint = Paint().apply { isAntiAlias = true }
 

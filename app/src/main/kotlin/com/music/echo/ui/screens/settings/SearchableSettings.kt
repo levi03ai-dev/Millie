@@ -2681,7 +2681,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
           "settings/listening_summary",
         ),
         SearchableSetting(
-          "Echo Wrapped",
+          "Millie Wrapped",
           "View your personalized music journey and listening story",
           "Listening Summary",
           "wrapped",

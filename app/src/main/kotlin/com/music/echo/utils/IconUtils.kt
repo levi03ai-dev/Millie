@@ -142,4 +142,60 @@ object IconUtils {
       PackageManager.DONT_KILL_APP,
     )
   }
+
+  private val aliasToType: List<Pair<String, AppIconType>> =
+    listOf(
+      "echo.music.iad1tya.MainActivityAlias" to AppIconType.DEFAULT,
+      "echo.music.iad1tya.MainActivityLegacy" to AppIconType.LEGACY,
+      "echo.music.iad1tya.MainActivityStatic" to AppIconType.STATIC,
+      "echo.music.iad1tya.MainActivityCat" to AppIconType.CAT,
+      "echo.music.iad1tya.MainActivityCrazyBlue" to AppIconType.CRAZY_BLUE,
+      "echo.music.iad1tya.MainActivityPookie" to AppIconType.POOKIE,
+      "echo.music.iad1tya.MainActivitySky" to AppIconType.SKY,
+      "echo.music.iad1tya.MainActivityEchoCat" to AppIconType.ECHO_CAT,
+      "echo.music.iad1tya.MainActivityBillieEilish" to AppIconType.BILLIE_EILISH,
+      "echo.music.iad1tya.MainActivitySabrina" to AppIconType.SABRINA_CARPENTER,
+      "echo.music.iad1tya.MainActivitySabrina2" to AppIconType.SABRINA_CARPENTER_2,
+      "echo.music.iad1tya.MainActivityCraft" to AppIconType.CRAFT,
+      "echo.music.iad1tya.MainActivitySadie" to AppIconType.SADIE,
+      "echo.music.iad1tya.MainActivityNeonGlass" to AppIconType.NEON_GLASS,
+      "echo.music.iad1tya.MainActivityMillie" to AppIconType.MILLIE_BOBBY_BROWN,
+      "echo.music.iad1tya.MainActivityGta6" to AppIconType.GTA_6,
+    )
+
+  /** Resolves the currently active launcher icon alias from PackageManager. */
+  fun getActiveIconType(context: Context): AppIconType {
+    val pm = context.packageManager
+    for ((className, type) in aliasToType) {
+      val state =
+        runCatching { pm.getComponentEnabledSetting(ComponentName(context, className)) }
+          .getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+      if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return type
+    }
+    return AppIconType.DEFAULT
+  }
+
+  /** Maps any [AppIconType] to its full-color mipmap launcher resource. */
+  fun getIconMipmapRes(iconType: AppIconType): Int =
+    when (iconType) {
+      AppIconType.DEFAULT -> echo.music.iad1tya.R.mipmap.ic_launcher
+      AppIconType.LEGACY -> echo.music.iad1tya.R.mipmap.legacy_icon
+      AppIconType.STATIC -> echo.music.iad1tya.R.mipmap.ic_launcher_static
+      AppIconType.CAT -> echo.music.iad1tya.R.mipmap.cat_icon
+      AppIconType.CRAZY_BLUE -> echo.music.iad1tya.R.mipmap.crazy_blue_icon
+      AppIconType.POOKIE -> echo.music.iad1tya.R.mipmap.pookie_icon
+      AppIconType.SKY -> echo.music.iad1tya.R.mipmap.sky_icon
+      AppIconType.ECHO_CAT -> echo.music.iad1tya.R.mipmap.echo_cat_icon
+      AppIconType.BILLIE_EILISH -> echo.music.iad1tya.R.mipmap.billie_eilish_icon
+      AppIconType.SABRINA_CARPENTER -> echo.music.iad1tya.R.mipmap.ic_launcher_sabrina
+      AppIconType.SABRINA_CARPENTER_2 -> echo.music.iad1tya.R.mipmap.ic_launcher_sabrina2
+      AppIconType.CRAFT -> echo.music.iad1tya.R.mipmap.ic_launcher_craft
+      AppIconType.SADIE -> echo.music.iad1tya.R.mipmap.ic_launcher_sadie
+      AppIconType.NEON_GLASS -> echo.music.iad1tya.R.mipmap.ic_launcher_neon_glass
+      AppIconType.MILLIE_BOBBY_BROWN -> echo.music.iad1tya.R.mipmap.ic_launcher_millie
+      AppIconType.GTA_6 -> echo.music.iad1tya.R.mipmap.ic_launcher_gta6
+    }
+
+  /** Returns the mipmap resource for whichever app icon is currently enabled. */
+  fun getActiveIconMipmapRes(context: Context): Int = getIconMipmapRes(getActiveIconType(context))
 }
