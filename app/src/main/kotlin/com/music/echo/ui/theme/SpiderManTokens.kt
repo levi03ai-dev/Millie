@@ -14,6 +14,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -219,16 +220,16 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
     darkColorScheme(
       primary = t.accentRed,
       onPrimary = Color.White,
-      primaryContainer = t.accentRed.copy(alpha = 0.20f),
+      primaryContainer = t.accentRed.copy(alpha = 0.20f).compositeOver(t.surface1),
       onPrimaryContainer = t.textPrimary,
       inversePrimary = t.canvas,
       secondary = t.accentCyan,
       onSecondary = Color(0xFF041418),
-      secondaryContainer = t.accentCyan.copy(alpha = 0.16f),
+      secondaryContainer = t.accentCyan.copy(alpha = 0.16f).compositeOver(t.surface1),
       onSecondaryContainer = t.textPrimary,
       tertiary = t.accentMagenta,
       onTertiary = Color.White,
-      tertiaryContainer = t.accentMagenta.copy(alpha = 0.18f),
+      tertiaryContainer = t.accentMagenta.copy(alpha = 0.18f).compositeOver(t.surface1),
       onTertiaryContainer = t.textPrimary,
       background = t.canvas,
       onBackground = t.textPrimary,
@@ -241,7 +242,7 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
       inverseOnSurface = t.canvas,
       error = t.accentMagenta,
       onError = Color.White,
-      errorContainer = t.accentMagenta.copy(alpha = 0.2f),
+      errorContainer = t.accentMagenta.copy(alpha = 0.2f).compositeOver(t.surface1),
       onErrorContainer = t.textPrimary,
       outline = t.border,
       outlineVariant = t.border,
@@ -258,16 +259,16 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
     lightColorScheme(
       primary = t.accentRed,
       onPrimary = Color.White,
-      primaryContainer = t.accentRed.copy(alpha = 0.14f),
+      primaryContainer = t.accentRed.copy(alpha = 0.14f).compositeOver(t.surface1),
       onPrimaryContainer = t.accentRed,
       inversePrimary = t.surface1,
       secondary = t.accentCyan,
       onSecondary = Color.White,
-      secondaryContainer = t.accentCyan.copy(alpha = 0.16f),
+      secondaryContainer = t.accentCyan.copy(alpha = 0.16f).compositeOver(t.surface1),
       onSecondaryContainer = t.textPrimary,
       tertiary = t.accentMagenta,
       onTertiary = Color.White,
-      tertiaryContainer = t.accentMagenta.copy(alpha = 0.14f),
+      tertiaryContainer = t.accentMagenta.copy(alpha = 0.14f).compositeOver(t.surface1),
       onTertiaryContainer = t.accentMagenta,
       background = t.canvas,
       onBackground = t.textPrimary,
@@ -280,7 +281,7 @@ fun spiderManColorScheme(darkTheme: Boolean): ColorScheme {
       inverseOnSurface = t.surface1,
       error = t.accentRed,
       onError = Color.White,
-      errorContainer = t.accentRed.copy(alpha = 0.12f),
+      errorContainer = t.accentRed.copy(alpha = 0.12f).compositeOver(t.surface1),
       onErrorContainer = t.accentRed,
       outline = t.border,
       outlineVariant = t.border,

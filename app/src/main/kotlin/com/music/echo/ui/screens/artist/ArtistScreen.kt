@@ -139,7 +139,10 @@ import echo.music.iad1tya.ui.menu.YouTubeArtistMenu
 import echo.music.iad1tya.ui.menu.YouTubePlaylistMenu
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.component.spiderManComicBorder
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isSpiderManTheme
+import echo.music.iad1tya.ui.theme.spiderMan
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.ui.utils.fadingEdge
@@ -1194,21 +1197,50 @@ fun ArtistScreen(
 
         val isNothingFab = MaterialTheme.isNothingTheme
         val nothingFabTokens = MaterialTheme.nothing
+        val isSpiderManFab = MaterialTheme.isSpiderManTheme
+        val spiderFabTokens = MaterialTheme.spiderMan
         androidx.compose.material3.FloatingActionButton(
-          modifier = Modifier.padding(16.dp),
-          shape = if (isNothingFab) CircleShape else RoundedCornerShape(16.dp),
+          modifier =
+            Modifier.padding(16.dp)
+              .then(
+                if (isSpiderManFab)
+                  Modifier.size(52.dp)
+                    .spiderManComicBorder(
+                      shape = CircleShape,
+                      highlighted = true,
+                      offsetDp = 2.5.dp,
+                      strokeWidthDp = 1.6.dp,
+                    )
+                else Modifier,
+              ),
+          shape = if (isNothingFab || isSpiderManFab) CircleShape else RoundedCornerShape(16.dp),
+          elevation =
+            if (isSpiderManFab)
+              androidx.compose.material3.FloatingActionButtonDefaults.elevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                focusedElevation = 0.dp,
+                hoveredElevation = 0.dp,
+              )
+            else androidx.compose.material3.FloatingActionButtonDefaults.elevation(),
           containerColor =
-            if (isNothingFab) nothingFabTokens.textPrimary
-            else androidx.compose.material3.FloatingActionButtonDefaults.containerColor,
+            when {
+              isSpiderManFab -> spiderFabTokens.accentRed
+              isNothingFab -> nothingFabTokens.textPrimary
+              else -> androidx.compose.material3.FloatingActionButtonDefaults.containerColor
+            },
           contentColor =
-            if (isNothingFab) nothingFabTokens.canvas
-            else MaterialTheme.colorScheme.onPrimaryContainer,
+            when {
+              isSpiderManFab -> Color.White
+              isNothingFab -> nothingFabTokens.canvas
+              else -> MaterialTheme.colorScheme.onPrimaryContainer
+            },
           onClick = onPlayAllClick,
         ) {
           Icon(
             painter = painterResource(R.drawable.play),
             contentDescription = "Play All",
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(if (isSpiderManFab) 26.dp else 32.dp),
           )
         }
       }
