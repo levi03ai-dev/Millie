@@ -45,11 +45,11 @@ class CoilBitmapLoader(
 
   /**
    * Preferred decode size for artwork bitmaps pushed through the platform [MediaSession].
-   * 512px stays sharp for Dynamic Island, lock screen, and notification surfaces while cutting
-   * decode time and memory by 4x and avoiding OEM IPC bitmap size limits. Android Auto still reads
+   * 640px stays crisp on Dynamic Island, lock screen, Control Center, and notifications while
+   * cutting memory well below 1024px to avoid OEM IPC bitmap size limits. Android Auto still reads
    * full 1024px JPEGs from [AutomotiveArtworkProvider].
    */
-  private val targetSize = 512
+  private val targetSize = 640
 
   /**
    * A stuck request would leave Android Auto and the cluster on the app icon, so fail after a
@@ -132,7 +132,12 @@ class CoilBitmapLoader(
 
   private suspend fun fetch(uri: Uri): Bitmap {
     val request =
-      ImageRequest.Builder(context).data(uri).size(targetSize).allowHardware(false).build()
+      ImageRequest.Builder(context)
+        .data(uri)
+        .size(targetSize, targetSize)
+        .scale(coil3.size.Scale.FILL)
+        .allowHardware(false)
+        .build()
 
     var result =
       withTimeoutOrNull(timeoutMs) { context.imageLoader.execute(request) }
@@ -163,14 +168,10 @@ class CoilBitmapLoader(
   }
 
   /**
-   * The middle square of a wide cover, such as a video thumbnail. The car's cluster and the
-   * notification draw covers square and stretched a wide one to fit; cut it instead.
+   * Trims symmetric black letterbox/pillarbox bars and center-crops wide covers so notifications,
+   * Control Center, Atomic Island, and the car cluster never stretch or show black bars.
    */
-  private fun Bitmap.squared(): Bitmap {
-    if (width == height || width <= 0 || height <= 0) return this
-    val side = minOf(width, height)
-    return Bitmap.createBitmap(this, (width - side) / 2, (height - side) / 2, side, side)
-  }
+  private fun Bitmap.squared(): Bitmap = AutomotiveArtwork.cropLetterboxAndSquare(this)
 
   private companion object {
     const val TAG = "CoilBitmapLoader"

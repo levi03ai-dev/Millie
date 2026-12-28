@@ -1073,6 +1073,7 @@ class MainActivity : ComponentActivity() {
             shouldShowNavigationBar &&
             floatingNavBarScrollConnection.isInline
 
+        val effectiveMiniPlayerHeight = if (isSpiderManTheme) 52.dp else MiniPlayerHeight
         val playerBottomSheetState =
           rememberBottomSheetState(
             dismissedBound = 0.dp,
@@ -1080,12 +1081,12 @@ class MainActivity : ComponentActivity() {
               if (useFloatingNavBar && !showRail && shouldShowNavigationBar) {
                 0.dp
               } else if (isDefaultNavCollapsed) {
-                bottomInset + FloatingToolbarBottomPadding + MiniPlayerHeight
+                bottomInset + FloatingToolbarBottomPadding + effectiveMiniPlayerHeight
               } else {
                 bottomInset +
                   (if (!showRail && shouldShowNavigationBar) navPadding else 0.dp) +
                   (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp) +
-                  MiniPlayerHeight
+                  effectiveMiniPlayerHeight
               },
             expandedBound = maxHeight,
             collapsedBoundAnimationSpec =

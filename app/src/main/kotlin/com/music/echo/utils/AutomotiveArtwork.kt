@@ -14,6 +14,7 @@ import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
+import coil3.size.Scale
 import coil3.toBitmap
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -51,7 +52,7 @@ object AutomotiveArtwork {
   /** The provider blocks a binder thread of the caller, so bound it. */
   private const val PROVIDER_LOAD_TIMEOUT_MS = 10_000L
 
-  private const val PROVIDER_JPEG_QUALITY = 90
+  private const val PROVIDER_JPEG_QUALITY = 92
 
   private const val PATH_ART = "art"
   private const val CACHE_DIR = "automotive_artwork"
@@ -129,7 +130,7 @@ object AutomotiveArtwork {
    */
   fun artworkFile(context: Context, url: String): File? {
     val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
-    val file = File(dir, sha256Hex(url) + ".jpg")
+    val file = File(dir, sha256Hex(url) + "_sq.jpg")
     if (file.length() > 0) {
       file.setLastModified(System.currentTimeMillis())
       return file
@@ -164,6 +165,7 @@ object AutomotiveArtwork {
           ImageRequest.Builder(context)
             .data(Uri.parse(url))
             .size(sizePx, sizePx)
+            .scale(Scale.FILL)
             .allowHardware(false)
             .build()
         var result = context.imageLoader.execute(request)
@@ -177,7 +179,9 @@ object AutomotiveArtwork {
         when (result) {
           // Bitmap.compress can take a long time; keep it off the caller's thread.
           is SuccessResult ->
-            withContext(Dispatchers.Default) { compress(result.image.toBitmap(), quality) }
+            withContext(Dispatchers.Default) {
+              compress(cropLetterboxAndSquare(result.image.toBitmap()), quality)
+            }
           is ErrorResult -> {
             Timber.tag(TAG).w(result.throwable, "Artwork load failed for %s", url)
             null
@@ -189,6 +193,90 @@ object AutomotiveArtwork {
         null
       }
     }
+
+  /**
+   * Trims symmetric black letterbox/pillarbox bars (such as YouTube `hqdefault.jpg` 4:3 frames or
+   * widescreen video thumbnails with black side bars) and center-crops to a crisp 1:1 square so
+   * notifications, Control Center, Atomic Island, and Android Auto never stretch or squash covers.
+   */
+  fun cropLetterboxAndSquare(source: Bitmap): Bitmap {
+    if (source.isRecycled || source.width <= 0 || source.height <= 0) return source
+    val w = source.width
+    val h = source.height
+    var left = 0
+    var top = 0
+    var right = w
+    var bottom = h
+
+    fun isDarkPixel(pixel: Int): Boolean {
+      val a = (pixel ushr 24) and 0xFF
+      if (a < 200) return false
+      val r = (pixel ushr 16) and 0xFF
+      val g = (pixel ushr 8) and 0xFF
+      val b = pixel and 0xFF
+      return r <= 18 && g <= 18 && b <= 18
+    }
+
+    fun isDarkRow(y: Int): Boolean {
+      val step = (w / 24).coerceAtLeast(1)
+      var x = 0
+      while (x < w) {
+        if (!isDarkPixel(source.getPixel(x, y))) return false
+        x += step
+      }
+      return true
+    }
+
+    fun isDarkCol(x: Int): Boolean {
+      val step = (h / 24).coerceAtLeast(1)
+      var y = 0
+      while (y < h) {
+        if (!isDarkPixel(source.getPixel(x, y))) return false
+        y += step
+      }
+      return true
+    }
+
+    // Only trim when bars are symmetric on opposite sides so genuinely dark album art stays intact.
+    if (w != h) {
+      val maxTrimY = (h * 0.22f).toInt()
+      var topTrim = 0
+      while (topTrim < maxTrimY && isDarkRow(topTrim)) topTrim++
+      var bottomTrim = 0
+      while (bottomTrim < maxTrimY && isDarkRow(h - 1 - bottomTrim)) bottomTrim++
+      val symTolY = maxOf(8, h / 15)
+      if (topTrim > 0 && bottomTrim > 0 && kotlin.math.abs(topTrim - bottomTrim) <= symTolY) {
+        val trim = minOf(topTrim, bottomTrim)
+        if (h - trim * 2 >= (h * 0.56f).toInt()) {
+          top = trim
+          bottom = h - trim
+        }
+      }
+
+      val maxTrimX = (w * 0.22f).toInt()
+      var leftTrim = 0
+      while (leftTrim < maxTrimX && isDarkCol(leftTrim)) leftTrim++
+      var rightTrim = 0
+      while (rightTrim < maxTrimX && isDarkCol(w - 1 - rightTrim)) rightTrim++
+      val symTolX = maxOf(8, w / 15)
+      if (leftTrim > 0 && rightTrim > 0 && kotlin.math.abs(leftTrim - rightTrim) <= symTolX) {
+        val trim = minOf(leftTrim, rightTrim)
+        if (w - trim * 2 >= (w * 0.56f).toInt()) {
+          left = trim
+          right = w - trim
+        }
+      }
+    }
+
+    val cw = right - left
+    val ch = bottom - top
+    if (cw == w && ch == h && w == h) return source
+    val side = minOf(cw, ch)
+    if (side <= 0) return source
+    val sx = left + (cw - side) / 2
+    val sy = top + (ch - side) / 2
+    return runCatching { Bitmap.createBitmap(source, sx, sy, side, side) }.getOrDefault(source)
+  }
 
   private fun compress(bitmap: Bitmap, quality: Int): ByteArray? =
     try {
