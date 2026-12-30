@@ -561,7 +561,7 @@ class MainActivity : ComponentActivity() {
     }
 
     val playLaunchIntro = savedInstanceState == null && shouldPlayLaunchIntro(intent)
-    val launchIsSpiderMan = dataStore.get(echo.music.iad1tya.constants.IsSpiderManThemeKey, false)
+    val launchIsSpiderMan = dataStore.get(echo.music.iad1tya.constants.IsSpiderManThemeKey, true)
     val launchDarkModePref = dataStore.get(DarkModeKey, "AUTO")
     launchIntroState = MutableTransitionState(playLaunchIntro)
 
@@ -802,7 +802,7 @@ class MainActivity : ComponentActivity() {
     val isSpiderManTheme by
       rememberPreference(
         echo.music.iad1tya.constants.IsSpiderManThemeKey,
-        defaultValue = false,
+        defaultValue = true,
       )
     val pureBlack =
       remember(pureBlackEnabled, useDarkTheme, isNothingTheme, isCyberpunkTheme, isSpiderManTheme) {

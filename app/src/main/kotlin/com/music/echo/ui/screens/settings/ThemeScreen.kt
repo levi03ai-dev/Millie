@@ -132,7 +132,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
   val (isCyberpunkTheme, onCyberpunkThemeChange) =
     rememberPreference(IsCyberpunkThemeKey, defaultValue = false)
   val (isSpiderManTheme, onSpiderManThemeChange) =
-    rememberPreference(IsSpiderManThemeKey, defaultValue = false)
+    rememberPreference(IsSpiderManThemeKey, defaultValue = true)
 
   val onPureBlackChange: (Boolean) -> Unit = { enabled ->
     onPureBlackChangeRaw(enabled)
