@@ -76,12 +76,12 @@ jobs:
         set -euo pipefail
         VERSION_CODE=$((174 + ${{ github.run_number }}))
         ISLAND_PKG="com.spotify.music"
-        echo "Building universal FOSS release APK (package=$ISLAND_PKG, versionCode=$VERSION_CODE)"
+        echo "Building arm64-v8a FOSS release APK (package=$ISLAND_PKG, versionCode=$VERSION_CODE)"
         chmod +x gradlew
         if [ -n "${KEYSTORE_BASE64:-}" ]; then
           echo "Using persistent release keystore from GitHub Secrets"
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > keystore.jks
-          ./gradlew assembleUniversalFossRelease -PversionCode="$VERSION_CODE" -PvivoIslandPackage="$ISLAND_PKG"
+          ./gradlew assembleArm64FossRelease -PversionCode="$VERSION_CODE" -PvivoIslandPackage="$ISLAND_PKG"
         else
           echo "WARNING: KEYSTORE_BASE64 secret not set; falling back to ephemeral debug keystore"
           mkdir -p "$HOME/.android"
@@ -93,10 +93,11 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" \
             -keyalg RSA \
             -validity 10000
-          ./gradlew assembleUniversalFossRelease -PversionCode="$VERSION_CODE" -PvivoIslandPackage="$ISLAND_PKG"
+          ./gradlew assembleArm64FossRelease -PversionCode="$VERSION_CODE" -PvivoIslandPackage="$ISLAND_PKG"
         fi
         APK_PATH="$(find app/build/outputs/apk -name '*.apk' | head -n 1)"
         echo "Built APK: $APK_PATH"
+        ls -lh "$APK_PATH"
         AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)"
         if [ -n "$AAPT2" ] && [ -n "$APK_PATH" ]; then
           "$AAPT2" dump packagename "$APK_PATH"
@@ -110,8 +111,8 @@ jobs:
       if: always()
       run: rm -f keystore.jks
 
-    - name: Upload Universal APK
+    - name: Upload Arm64 Release APK
       uses: actions/upload-artifact@v7
       with:
-        name: Millie-Universal-Release-APK
+        name: Millie-Arm64-Release-APK
         path: app/build/outputs/apk/**/*.apk

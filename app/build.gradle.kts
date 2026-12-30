@@ -158,7 +158,7 @@ android {
     release {
       isMinifyEnabled = true
       isShrinkResources = true
-      isCrunchPngs = false
+      isCrunchPngs = true
       isDebuggable = false
       signingConfig =
         if (

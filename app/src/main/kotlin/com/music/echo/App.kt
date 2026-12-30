@@ -116,7 +116,6 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
     }
 
     AppContextHolder.initialize(this)
-    NewEpisodesWorker.schedule(this)
     echo.music.iad1tya.utils.cipher.CipherDeobfuscator.initialize(this)
     echo.music.iad1tya.utils.YTPlayerUtils.initialize()
 
@@ -151,6 +150,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
       initializeSettings()
 
       launch(Dispatchers.IO) {
+        NewEpisodesWorker.schedule(this@App)
         echo.music.iad1tya.echomusic.ChristmasNotificationWorker.schedule(this@App)
       }
       echo.music.iad1tya.utils.InnerTubeXResolver.init(this@App)
